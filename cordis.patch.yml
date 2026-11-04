@@ -1,0 +1,14 @@
+# Claude Agent provider for DeepSeek Harness.
+#
+# This row only registers the `claude-agent` provider route; nothing is disabled
+# and no other provider is touched. Pick it per agent by provider id, or set
+# `agent-default-model` to `{ provider: claude-agent, model: <id> }`.
+#
+# Authentication belongs to your own `claude` installation: run `claude auth login`
+# in a terminal (or use an API key / Bedrock / Vertex / a gateway through the
+# config keys documented in README.md). This plugin never reads Claude Code's
+# credential files and never speaks to Anthropic on Claude Code's behalf.
+- insert:
+    - id: claude-agent
+      name: 'dsh-claude-agent'
+      inject: [llm]

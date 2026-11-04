@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Claude Agent",
+    "description": "Usa tu propio inicio de sesión de Claude Code como proveedor de modelos mediante el SDK oficial Claude Agent de Anthropic."
+  }
+}

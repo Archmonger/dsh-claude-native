@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Claude Agent",
+    "description": "Runs your own Claude Code login as a model provider through Anthropic's official Claude Agent SDK."
+  }
+}

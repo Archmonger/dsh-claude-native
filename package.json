@@ -1,0 +1,65 @@
+{
+  "name": "dsh-claude-agent",
+  "version": "1.0.0",
+  "description": "Claude Agent provider for DeepSeek Harness, following opencode's official Claude Agent SDK approach. Typically >90% prompt-cache hit in steady state, and follows Anthropic's current authentication and branding policies.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib/*.js",
+    "scripts/*.mjs",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.es.md",
+    "LICENSE",
+    "SECURITY.md",
+    "docs/*.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh-plugin",
+    "dsh",
+    "deepseek-harness",
+    "claude",
+    "claude-agent",
+    "claude-code",
+    "anthropic",
+    "opencode",
+    "prompt-caching",
+    "llm",
+    "provider"
+  ],
+  "author": "clioo",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clioo/dsh-claude-agent.git"
+  },
+  "homepage": "https://github.com/clioo/dsh-claude-agent#readme",
+  "bugs": {
+    "url": "https://github.com/clioo/dsh-claude-agent/issues"
+  },
+  "engines": {
+    "node": ">=18.14.0"
+  },
+  "scripts": {
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.318",
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}
