@@ -128,6 +128,8 @@ Measured on one real turn with `claude-haiku` (Claude Code 2.1.317), per harness
 | 10 | 124,162 | 198 | 99.8% |
 | 11 | 124,360 | 1,312 | 99.0% |
 
+Across the complete 28-step turn on that session, the real totals are **3,348,680 cached input**, 161,101 cache writes and 110 uncached input — **95.4% overall**, and 97–99.8% from step 6 onwards. The session log recorded 6,539,797 cached input for the same turn because the last step carried the whole-turn aggregate; that is exactly the inflation the second fix removes.
+
 Two details matter:
 
 1. **The first call of a new prefix always writes it.** Starting a session, or switching a large conversation to Claude Agent, pays one full cache write. After that, the same prefix is read.
@@ -136,7 +138,7 @@ Two details matter:
 Two bugs were found and fixed while measuring this, and the fixes are in this repository:
 
 - The adapter used to omit `totalTokens`. DSH's turn panel computes cache hit as `cacheRead / (totalTokens - outputTokens)`, so the panel showed a broken or very low percentage even when the real hit was 99%. The snapshot now reports `totalTokens = input + cacheRead + cacheWrite + output`.
-- The adapter used to apply the SDK's `SDKResultMessage.usage` on top of the per-message usage. That field is the **whole Claude turn's aggregate**, so a 12-step turn reported its cache reads twice. The result usage is now a fallback only when no per-message usage arrived.
+- The adapter used to apply the SDK's `SDKResultMessage.usage` on top of the per-message usage. That field is the **whole Claude turn's aggregate**, so a multi-step turn reported its cache reads twice. The result usage is now a fallback only when no per-message usage arrived.
 
 ## How it works
 

@@ -128,6 +128,8 @@ Medición real de un turno con `claude-haiku` (Claude Code 2.1.317), por paso de
 | 10 | 124.162 | 198 | 99,8 % |
 | 11 | 124.360 | 1.312 | 99,0 % |
 
+En el turno completo de 28 pasos de esa sesión, los totales reales son **3.348.680 de input cacheado**, 161.101 de cache write y 110 de input sin caché: **95,4 % global**, y 97–99,8 % desde el paso 6. El log de la sesión registró 6.539.797 de input cacheado para ese mismo turno porque el último paso llevaba el agregado de todo el turno; esa es exactamente la inflación que elimina el segundo arreglo.
+
 Dos detalles importan:
 
 1. **La primera llamada de un prefijo nuevo siempre lo escribe.** Empezar una sesión, o cambiar una conversación grande a Claude Agent, paga una escritura completa. Después, ese prefijo se lee.
@@ -136,7 +138,7 @@ Dos detalles importan:
 Dos fallos se encontraron y corrigieron al medir esto, y están en este repositorio:
 
 - El adaptador omitía `totalTokens`. El panel de DSH calcula el hit como `cacheRead / (totalTokens - outputTokens)`, así que mostraba un porcentaje roto o muy bajo incluso con un hit real del 99 %. Ahora reporta `totalTokens = input + cacheRead + cacheWrite + output`.
-- El adaptador aplicaba `SDKResultMessage.usage` encima del uso por mensaje. Ese campo es el **agregado de todo el turno de Claude**, así que un turno de 12 pasos contaba sus cache reads dos veces. Ahora el resultado solo se usa como respaldo si no llegó uso por mensaje.
+- El adaptador aplicaba `SDKResultMessage.usage` encima del uso por mensaje. Ese campo es el **agregado de todo el turno de Claude**, así que un turno de varios pasos contaba sus cache reads dos veces. Ahora el resultado solo se usa como respaldo si no llegó uso por mensaje.
 
 ## Cómo funciona
 
