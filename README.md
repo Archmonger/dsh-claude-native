@@ -181,3 +181,4 @@ MIT. Anthropic's Claude Agent SDK is a dependency under its own license.
 
 - [docs/opencode-approach.md](docs/opencode-approach.md) — how opencode's provider works, with source references, and how this plugin maps onto it.
 - [docs/opencode-analysis.es.md](docs/opencode-analysis.es.md) — the same analysis in Spanish.
+- [docs/HANDOFF.md](docs/HANDOFF.md) — maintenance handoff: architecture, measured cache results, open work and release checklist.
