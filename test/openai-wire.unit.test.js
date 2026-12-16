@@ -174,7 +174,7 @@ test('buildWireRequest carries session, purpose, model, effort and provider in h
     sessionId: 'sess-1',
     purpose: 'compaction',
     reasoningEffort: 'low',
-    provider: 'claude-agent',
+    provider: 'claude-native',
     messages: [],
   })
   assert.equal(headers['content-type'], 'application/json')
@@ -182,7 +182,7 @@ test('buildWireRequest carries session, purpose, model, effort and provider in h
   assert.equal(headers['x-dsh-purpose'], 'compaction')
   assert.equal(headers['x-dsh-model'], 'sonnet')
   assert.equal(headers['x-dsh-reasoning-effort'], 'low')
-  assert.equal(headers['x-dsh-provider'], 'claude-agent')
+  assert.equal(headers['x-dsh-provider'], 'claude-native')
 })
 
 test('buildWireRequest uses empty header values and body.user for missing session fields', async () => {
@@ -216,13 +216,13 @@ test('buildWireRequest appends the meta marker to the first leading message with
     sessionId: 'sess-x',
     purpose: 'chat',
     reasoningEffort: 'medium',
-    provider: 'claude-agent',
+    provider: 'claude-native',
     toolHistory,
     messages: [{ role: 'system', content: 'you are helpful' }],
   })
   assert.match(body.messages[0].content, /you are helpful/)
   const meta = markerValueIn(body.messages[0].content, 'meta')
-  assert.deepEqual(meta, [{ s: 'sess-x', u: 'chat', m: 'sonnet', e: 'medium', p: 'claude-agent', th: toolHistory }])
+  assert.deepEqual(meta, [{ s: 'sess-x', u: 'chat', m: 'sonnet', e: 'medium', p: 'claude-native', th: toolHistory }])
 })
 
 test('buildWireRequest omits the meta marker entirely when there is no metadata', async () => {
@@ -550,7 +550,7 @@ test('round-trip: full DSH options survive buildWireRequest and wireToDshOptions
     updates: [{ messageId: 'm1', additions: [{ name: 'bash' }] }],
   }
   const options = {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: 'sonnet',
     reasoningEffort: 'high',
     sessionId: 'session-wire',
@@ -586,7 +586,7 @@ test('round-trip: full DSH options survive buildWireRequest and wireToDshOptions
   assert.ok(body.messages.some((message) => /<!--dsh-msg:/.test(Array.isArray(message.content) ? message.content.map((p) => p.text ?? '').join('') : String(message.content))))
 
   const restored = wireToDshOptions(body, headers)
-  assert.equal(restored.provider, 'claude-agent')
+  assert.equal(restored.provider, 'claude-native')
   assert.equal(restored.model, 'sonnet')
   assert.equal(restored.sessionId, 'session-wire')
   assert.equal(restored.purpose, 'compaction')
@@ -698,12 +698,12 @@ test('wireToDshOptions falls back to body.user, body.reasoning_effort and body.m
   assert.equal(options.sessionId, 'body-user')
   assert.equal(options.reasoningEffort, 'body-effort')
   assert.equal(options.model, 'body-model')
-  assert.equal(options.provider, 'claude-agent')
+  assert.equal(options.provider, 'claude-native')
 })
 
-test('wireToDshOptions defaults provider to claude-agent and drops empty effort', () => {
+test('wireToDshOptions defaults provider to claude-native and drops empty effort', () => {
   const options = wireToDshOptions({ messages: [], reasoning_effort: '' }, {})
-  assert.equal(options.provider, 'claude-agent')
+  assert.equal(options.provider, 'claude-native')
   assert.equal(options.reasoningEffort, undefined)
   assert.equal(options.model, '')
 })
@@ -989,7 +989,7 @@ test('wireToDshOptions handles null and empty bodies', () => {
   assert.deepEqual(options.messages, [])
   assert.deepEqual(options.tools, [])
   assert.equal(options.model, '')
-  assert.equal(options.provider, 'claude-agent')
+  assert.equal(options.provider, 'claude-native')
   const empty = wireToDshOptions({})
   assert.deepEqual(empty.messages, [])
 })

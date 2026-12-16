@@ -2,7 +2,7 @@
 
 ## What this plugin does with authentication
 
-Claude Agent never handles Claude credentials. It runs the `claude` binary that
+Claude Native never handles Claude credentials. It runs the `claude` binary that
 the user installed, and that binary authenticates with Anthropic using the login
 the user created with `claude auth login` (or an API key, Bedrock, Vertex,
 Foundry or a gateway configured by the user).
@@ -11,7 +11,7 @@ Foundry or a gateway configured by the user).
 - It does not open an OAuth flow, show a login form, or accept tokens.
 - It does not proxy, rewrite, record or replay model requests.
 - It stores only its own session metadata under
-  `$DSH_HOME/state/claude-agent/`: the Claude session id, history fingerprints,
+  `$DSH_HOME/state/claude-native/`: the Claude session id, history fingerprints,
   and the last model catalog. No credentials, no message text.
 - It passes documented SDK options and environment variables to the child
   process, and it does not modify the Claude Code binary.
@@ -20,7 +20,7 @@ Foundry or a gateway configured by the user).
 
 Please use GitHub's private security advisories on this repository:
 
-<https://github.com/clioo/dsh-claude-agent/security/advisories/new>
+<https://github.com/Archmonger/dsh-claude-native/security/advisories/new>
 
 Do not open a public issue for a vulnerability that could expose credentials,
 session data, or command execution.

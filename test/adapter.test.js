@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { mock, test } from 'node:test'
 
-process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'dsh-claude-agent-test-'))
+process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'dsh-claude-native-test-'))
 
 let processes = 0
 
@@ -78,14 +78,14 @@ mock.module('@anthropic-ai/claude-agent-sdk', {
   },
 })
 
-const { ClaudeAgentAdapter } = await import('../lib/adapter.js')
+const { ClaudeNativeAdapter } = await import('../lib/adapter.js')
 
 const system = (text) => ({ role: 'system', content: [{ type: 'text', text }], source: { kind: 'system-prompt' } })
 const user = (text) => ({ role: 'user', content: [{ type: 'text', text }] })
 const assistant = (content) => ({
   role: 'assistant',
   content,
-  source: { kind: 'model', provider: 'claude-agent', model: 'sonnet' },
+  source: { kind: 'model', provider: 'claude-native', model: 'sonnet' },
 })
 const toolResult = (id, text) => ({
   role: 'tool',
@@ -105,7 +105,7 @@ async function runStep(adapter, options) {
 }
 
 test('a turn after a parked tool round is a normal turn (parked state is cleared)', { timeout: 5000 }, async () => {
-  const adapter = new ClaudeAgentAdapter({ config: { idleMinutes: 1 }, ctx: { get: () => undefined, llm: {} } })
+  const adapter = new ClaudeNativeAdapter({ config: { idleMinutes: 1 }, ctx: { get: () => undefined, llm: {} } })
   const echo = {
     name: 'echo',
     description: 'Echo text',
@@ -119,7 +119,7 @@ test('a turn after a parked tool round is a normal turn (parked state is cleared
   const history = [system('test'), user('Call echo with ping')]
   try {
     const toolTurn = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId,
       messages: history,
@@ -131,7 +131,7 @@ test('a turn after a parked tool round is a normal turn (parked state is cleared
     assert.equal(call.id, 'tool-1')
 
     const continued = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId,
       messages: [...history, assistant(toolTurn.blocks), toolResult(call.id, 'pong')],
@@ -141,7 +141,7 @@ test('a turn after a parked tool round is a normal turn (parked state is cleared
     assert.equal(adapter.entries.get(sessionId).process.parked, undefined)
 
     const next = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId,
       messages: [

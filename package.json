@@ -1,7 +1,7 @@
 {
-  "name": "dsh-claude-agent",
+  "name": "dsh-claude-native",
   "version": "1.0.0",
-  "description": "Claude Agent provider for DeepSeek Harness, following opencode's official Claude Agent SDK approach. Typically >90% prompt-cache hit in steady state, and follows Anthropic's current authentication and branding policies.",
+  "description": "Claude Native provider for DeepSeek Harness, following opencode's official Claude Agent SDK approach. Typically >90% prompt-cache hit in steady state, and follows Anthropic's current authentication and branding policies.",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -34,7 +34,7 @@
     "dsh",
     "deepseek-harness",
     "claude",
-    "claude-agent",
+    "claude-native",
     "claude-code",
     "anthropic",
     "opencode",
@@ -46,11 +46,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/clioo/dsh-claude-agent.git"
+    "url": "git+https://github.com/Archmonger/dsh-claude-native.git"
   },
-  "homepage": "https://github.com/clioo/dsh-claude-agent#readme",
+  "homepage": "https://github.com/Archmonger/dsh-claude-native#readme",
   "bugs": {
-    "url": "https://github.com/clioo/dsh-claude-agent/issues"
+    "url": "https://github.com/Archmonger/dsh-claude-native/issues"
   },
   "engines": {
     "node": ">=18.14.0"

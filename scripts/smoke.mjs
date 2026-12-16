@@ -4,22 +4,22 @@
 // DSH_HOME so it does not touch your real provider state.
 //
 //   npm run smoke
-//   CLAUDE_AGENT_MODEL=opus npm run smoke
-//   CLAUDE_AGENT_EXECUTABLE=/path/to/claude npm run smoke
+//   CLAUDE_NATIVE_MODEL=opus npm run smoke
+//   CLAUDE_NATIVE_EXECUTABLE=/path/to/claude npm run smoke
 
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-process.env.DSH_HOME ??= mkdtempSync(join(tmpdir(), 'dsh-claude-agent-'))
-const { ClaudeAgentAdapter } = await import('../lib/adapter.js')
+process.env.DSH_HOME ??= mkdtempSync(join(tmpdir(), 'dsh-claude-native-'))
+const { ClaudeNativeAdapter } = await import('../lib/adapter.js')
 
-const MODEL = process.env.CLAUDE_AGENT_MODEL ?? 'sonnet'
-const EXECUTABLE = process.env.CLAUDE_AGENT_EXECUTABLE
+const MODEL = process.env.CLAUDE_NATIVE_MODEL ?? 'sonnet'
+const EXECUTABLE = process.env.CLAUDE_NATIVE_EXECUTABLE
 
 const system = (text) => ({ role: 'system', content: [{ type: 'text', text }], source: { kind: 'system-prompt' } })
 const user = (text) => ({ role: 'user', content: [{ type: 'text', text }] })
-const assistant = (content) => ({ role: 'assistant', content, source: { kind: 'model', provider: 'claude-agent', model: MODEL } })
+const assistant = (content) => ({ role: 'assistant', content, source: { kind: 'model', provider: 'claude-native', model: MODEL } })
 const toolResult = (id, text) => ({
   role: 'tool',
   content: [{ type: 'text', text }],
@@ -27,7 +27,7 @@ const toolResult = (id, text) => ({
   source: { kind: 'tool', callId: id },
 })
 
-const adapter = new ClaudeAgentAdapter({
+const adapter = new ClaudeNativeAdapter({
   config: { ...(EXECUTABLE ? { executable: EXECUTABLE } : {}), idleMinutes: 1 },
   ctx: { get: () => undefined, llm: {} },
   log: { debug: () => {}, info: () => {} },
@@ -59,7 +59,7 @@ const sessionId = `smoke-${Date.now()}`
 
 try {
   const first = await step('turn 1', {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: MODEL,
     sessionId,
     messages: [base, user('Reply with exactly: hola')],
@@ -68,7 +68,7 @@ try {
 
   // DSH would persist this assistant message and append the next user message.
   await step('turn 2 (resume)', {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: MODEL,
     sessionId,
     messages: [
@@ -92,7 +92,7 @@ try {
   const toolHistory = [base, user('Call the echo tool with text "ping", then tell me what it returned.')]
   const toolSession = `smoke-tool-${Date.now()}`
   const toolTurn = await step('tool round', {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: MODEL,
     sessionId: toolSession,
     messages: toolHistory,
@@ -101,7 +101,7 @@ try {
   const call = toolTurn.blocks.find((block) => block.type === 'tool-call')
   if (call === undefined) throw new Error('Claude did not call the echo tool')
   const toolContinuation = await step('tool continuation', {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: MODEL,
     sessionId: toolSession,
     messages: [...toolHistory, assistant(toolTurn.blocks), toolResult(call.id, 'pong')],
@@ -110,7 +110,7 @@ try {
   // A third turn after the tool round must be a normal turn, not another
   // continuation of already-answered tool calls.
   await step('turn after tool round', {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: MODEL,
     sessionId: toolSession,
     messages: [

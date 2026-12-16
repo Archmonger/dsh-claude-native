@@ -550,7 +550,7 @@ test('wire body fields map onto DSH options with sane defaults', async () => {
   assert.equal(calls.length, 1)
   const options = calls[0]
   assert.equal(options.model, 'body-model')
-  assert.equal(options.provider, 'claude-agent', 'provider defaults when no header or marker says otherwise')
+  assert.equal(options.provider, 'claude-native', 'provider defaults when no header or marker says otherwise')
   assert.equal(options.temperature, 0.7)
   assert.equal(options.maxTokens, 55)
   assert.deepEqual(options.stop, ['END'])

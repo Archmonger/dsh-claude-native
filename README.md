@@ -1,10 +1,10 @@
-# Claude Agent for DeepSeek Harness
+# Claude Native for DeepSeek Harness
 
-A `claude-agent` model provider for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) that follows the design **opencode** shipped in its own `claude-agent` provider: it runs the user's installed `claude` binary through Anthropic's **official Claude Agent SDK**. Claude Code keeps its own authentication, its own client and its own request; the plugin adds the harness's UI, tools and history around it.
+A `claude-native` model provider for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) that follows the design **opencode** shipped in its own `claude-agent` provider: it runs the user's installed `claude` binary through Anthropic's **official Claude Agent SDK**. Claude Code keeps its own authentication, its own client and its own request; the plugin adds the harness's UI, tools and history around it.
 
 In steady state this provider gets **>90% prompt-cache hits** (96–100% per tool round in our measurements on Claude Code 2.1.317). See [Prompt caching](#prompt-caching).
 
-> Not affiliated with, endorsed by, or sponsored by Anthropic, opencode, or DeepSeek. "Claude" and "Claude Agent" are used descriptively under Anthropic's branding guidelines; the product name of this plugin is Claude Agent, not Claude Code.
+> Not affiliated with, endorsed by, or sponsored by Anthropic, opencode, or DeepSeek. "Claude" and "Claude Agent" are used descriptively under Anthropic's branding guidelines; the product name of this plugin is Claude Native, not Claude Code.
 
 ## Why this design
 
@@ -49,22 +49,22 @@ The plugin does **not** use the binary that the SDK downloads; it runs yours, so
 
 ## Install
 
-In DeepSeek Harness Desktop, open the **Plugin Manager** and install a bundle from this directory. The bundle inserts one row, `claude-agent`, and disables nothing else.
+In DeepSeek Harness Desktop, open the **Plugin Manager** and install a bundle from this directory. The bundle inserts one row, `claude-native`, and disables nothing else.
 
 On a profile that Electron does not manage:
 
 ```sh
-dsh plugin --profile <profile> add /path/to/dsh-claude-agent
+dsh plugin --profile <profile> add /path/to/dsh-claude-native
 ```
 
 Reload the plugin (or restart DSH) after replacing the files, so the Host loads the new module generation.
 
-Then pick **Claude Agent** in the model selector, or set it as the default:
+Then pick **Claude Native** in the model selector, or set it as the default:
 
 ```yaml
 - id: agent-default-model
   config:
-    provider: claude-agent
+    provider: claude-native
     model: opus          # or sonnet, haiku, claude-opus-5-5, ...
     reasoningEffort: high
 ```
@@ -72,8 +72,8 @@ Then pick **Claude Agent** in the model selector, or set it as the default:
 ## Configuration
 
 ```yaml
-- id: claude-agent
-  name: 'dsh-claude-agent'
+- id: claude-native
+  name: 'dsh-claude-native'
   config:
     # Optional. Defaults to `claude` on PATH.
     executable: /usr/local/bin/claude
@@ -133,7 +133,7 @@ Across the complete 28-step turn on that session, the real totals are **3,348,68
 
 Two details matter:
 
-1. **The first call of a new prefix always writes it.** Starting a session, or switching a large conversation to Claude Agent, pays one full cache write. After that, the same prefix is read.
+1. **The first call of a new prefix always writes it.** Starting a session, or switching a large conversation to Claude Native, pays one full cache write. After that, the same prefix is read.
 2. **A new reasoning block is new prefix.** Extended thinking that is sent back with a tool call has to be cached on the next call, which is the 25% step above. Native Claude Code behaves the same way; it is not a plugin restart.
 
 Two bugs were found and fixed while measuring this, and the fixes are in this repository:
@@ -151,7 +151,7 @@ DeepSeek Harness ──MCP tools──►  `claude` (your login)  ──►  Ant
 - **Tools**: the harness's tool schemas become an MCP server named `harness`. A `PreToolUse` hook carries the `tool_use` id (with the MCP `_meta` id as a fallback), the adapter emits a normal `tool-call` chunk (coercing stringified numbers, booleans, objects and arrays back to the JSON types declared by the tool schema), the harness executes the tool, and the result is fed back into the parked process.
 - **History**: the harness session is the source of truth. The Claude transcript is resumed by id; what Claude missed is sent as a checkpoint. Assistant replies are persisted by the harness like any other model's.
 - **Lifecycle**: one process per session, stopped after `idleMinutes` of inactivity, with a separate `parkedMinutes` window while a tool round waits. Cancellation interrupts the child and keeps what Claude already wrote.
-- **Models**: `initializationResult().models` provides the catalog, aliases, context windows and effort levels; it is cached in `$DSH_HOME/state/claude-agent/models.json` so the picker works before a process starts.
+- **Models**: `initializationResult().models` provides the catalog, aliases, context windows and effort levels; it is cached in `$DSH_HOME/state/claude-native/models.json` so the picker works before a process starts.
 
 ### Host middleware wire path
 
@@ -188,7 +188,7 @@ With Claude Code 2.1.317 and a subscription login:
 - a second DSH process on the same session resumes Claude's transcript (`41` → `42`) with a high cache-read count;
 - the desktop Host reloads the bundle and rewrites the model catalog, proving the SDK runs inside the app.
 
-The repository contains no credentials and no machine-specific state. The stores live under `$DSH_HOME/state/claude-agent/` at runtime and are not committed.
+The repository contains no credentials and no machine-specific state. The stores live under `$DSH_HOME/state/claude-native/` at runtime and are not committed.
 
 ## License
 

@@ -1,10 +1,10 @@
-# Claude Agent para DeepSeek Harness
+# Claude Native para DeepSeek Harness
 
-Proveedor `claude-agent` para [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) basado en el mismo diseño que **opencode** publicó en su proveedor `claude-agent`: ejecuta el binario `claude` que el usuario ya tiene instalado y firmado, a través del **SDK oficial Claude Agent** de Anthropic. La autenticación, el cliente y la petición siguen siendo los de Claude Code; el plugin aporta la interfaz, las herramientas y el historial de DSH.
+Proveedor `claude-native` para [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) basado en el mismo diseño que **opencode** publicó en su proveedor `claude-agent`: ejecuta el binario `claude` que el usuario ya tiene instalado y firmado, a través del **SDK oficial Claude Agent** de Anthropic. La autenticación, el cliente y la petición siguen siendo los de Claude Code; el plugin aporta la interfaz, las herramientas y el historial de DSH.
 
 En régimen estable consigue **más del 90 % de aciertos de caché de prompt** (96–100 % por ronda de herramienta en nuestras mediciones con Claude Code 2.1.317). Ver [Caché de prompt](#caché-de-prompt).
 
-> No está afiliado, respaldado ni patrocinado por Anthropic, opencode ni DeepSeek. "Claude" y "Claude Agent" se usan de forma descriptiva según las guías de marca de Anthropic; el nombre del producto es Claude Agent, no Claude Code.
+> No está afiliado, respaldado ni patrocinado por Anthropic, opencode ni DeepSeek. "Claude" y "Claude Agent" se usan de forma descriptiva según las guías de marca de Anthropic; el nombre del producto es Claude Native, no Claude Code.
 
 ## Por qué este diseño
 
@@ -48,22 +48,22 @@ El plugin **no** usa el binario que descarga el SDK; usa el tuyo, para que tu ve
 
 ## Instalación
 
-En DeepSeek Harness Desktop, abre el **Plugin Manager** e instala un bundle desde este directorio. El bundle inserta una fila, `claude-agent`, y no desactiva nada más.
+En DeepSeek Harness Desktop, abre el **Plugin Manager** e instala un bundle desde este directorio. El bundle inserta una fila, `claude-native`, y no desactiva nada más.
 
 En un perfil que no gestione Electron:
 
 ```sh
-dsh plugin --profile <perfil> add /ruta/a/dsh-claude-agent
+dsh plugin --profile <perfil> add /ruta/a/dsh-claude-native
 ```
 
 Recarga el plugin (o reinicia DSH) tras reemplazar los archivos, para que el Host cargue la nueva generación del módulo.
 
-Después elige **Claude Agent** en el selector de modelo, o fíjalo como predeterminado:
+Después elige **Claude Native** en el selector de modelo, o fíjalo como predeterminado:
 
 ```yaml
 - id: agent-default-model
   config:
-    provider: claude-agent
+    provider: claude-native
     model: opus          # o sonnet, haiku, claude-opus-5-5, ...
     reasoningEffort: high
 ```
@@ -71,8 +71,8 @@ Después elige **Claude Agent** en el selector de modelo, o fíjalo como predete
 ## Configuración
 
 ```yaml
-- id: claude-agent
-  name: 'dsh-claude-agent'
+- id: claude-native
+  name: 'dsh-claude-native'
   config:
     # Opcional. Por defecto, `claude` en PATH.
     executable: /usr/local/bin/claude
@@ -132,7 +132,7 @@ En el turno completo de 28 pasos de esa sesión, los totales reales son **3.348.
 
 Dos detalles importan:
 
-1. **La primera llamada de un prefijo nuevo siempre lo escribe.** Empezar una sesión, o cambiar una conversación grande a Claude Agent, paga una escritura completa. Después, ese prefijo se lee.
+1. **La primera llamada de un prefijo nuevo siempre lo escribe.** Empezar una sesión, o cambiar una conversación grande a Claude Native, paga una escritura completa. Después, ese prefijo se lee.
 2. **Un bloque de razonamiento nuevo es prefijo nuevo.** El thinking extendido que se devuelve con una llamada a herramienta hay que cachearlo en la siguiente llamada; ese es el paso del 25 %. Claude Code nativo hace lo mismo; no es un reinicio del plugin.
 
 Dos fallos se encontraron y corrigieron al medir esto, y están en este repositorio:
@@ -150,7 +150,7 @@ DeepSeek Harness ──MCP tools──►  `claude` (tu login)  ──►  Anthr
 - **Herramientas**: los esquemas de DSH se convierten en un servidor MCP `harness`. Un hook `PreToolUse` lleva el id del `tool_use` (con el `_meta` de MCP como respaldo), el adaptador emite un `tool-call` normal, DSH ejecuta la herramienta y el resultado vuelve al proceso aparcado.
 - **Historial**: la sesión de DSH manda. La transcripción de Claude se reanuda por id; lo que Claude no vio se manda como checkpoint. Las respuestas se guardan como las de cualquier modelo.
 - **Ciclo de vida**: un proceso por sesión, parado tras `idleMinutes`; `parkedMinutes` mientras espera herramientas. Cancelar interrumpe el hijo y conserva lo que Claude ya escribió.
-- **Modelos**: `initializationResult().models` da catálogo, alias, ventanas de contexto y esfuerzos; se cachea en `$DSH_HOME/state/claude-agent/models.json` para que el selector funcione antes de arrancar un proceso.
+- **Modelos**: `initializationResult().models` da catálogo, alias, ventanas de contexto y esfuerzos; se cachea en `$DSH_HOME/state/claude-native/models.json` para que el selector funcione antes de arrancar un proceso.
 
 ## Límites
 
@@ -171,7 +171,7 @@ Con Claude Code 2.1.317 y login de suscripción:
 - un segundo proceso DSH sobre la misma sesión reanuda la transcripción (`41` → `42`) con cache read alto;
 - el Host de escritorio recarga el bundle y reescribe el catálogo, lo que prueba que el SDK corre dentro de la app.
 
-El repositorio no contiene credenciales ni estado de máquina. Los stores viven en `$DSH_HOME/state/claude-agent/` en tiempo de ejecución y no se commitean.
+El repositorio no contiene credenciales ni estado de máquina. Los stores viven en `$DSH_HOME/state/claude-native/` en tiempo de ejecución y no se commitean.
 
 ## Licencia
 

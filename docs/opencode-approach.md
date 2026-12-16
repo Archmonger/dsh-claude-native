@@ -178,14 +178,14 @@ provides Claude to third parties, the correct route is API keys (or a commercial
 agreement), not the user's subscription.
 
 Branding: the SDK guidelines allow "Claude Agent" and prohibit "Claude Code" as
-a product name. This plugin is called **Claude Agent** and uses no Claude Code
+a product name. This plugin is called **Claude Native** and uses no Claude Code
 name or logo.
 
 ## What this plugin replicates, and what it does not
 
 Replicated:
 
-- provider `claude-agent`, display name "Claude Agent";
+- provider `claude-native`, display name "Claude Native";
 - the user's binary, no credential reading;
 - the official SDK as the only path;
 - harness tools over MCP with built-in tools off;
@@ -211,7 +211,7 @@ Not replicated (documented in the README):
 With Claude Code 2.1.317 and a subscription login:
 
 - the SDK starts, reports the account and lists models;
-- `dsh --profile claude-check` with `provider: claude-agent` answers;
+- `dsh --profile claude-check` with `provider: claude-native` answers;
 - a `bash` task produces `tool_call` → `tool_result` → a second call → answer;
 - two separate DSH processes on the same session resume Claude's transcript
   (`41` → `42`) with a high cache-read count;

@@ -1,32 +1,32 @@
-# Handoff — maintaining `dsh-claude-agent`
+# Handoff — maintaining `dsh-claude-native`
 
 This file is written for a new DeepSeek Harness session opened in the
-`dsh-claude-agent` workspace. Read it first, then work from the repository.
+`dsh-claude-native` workspace. Read it first, then work from the repository.
 
 ## What this repository is
 
-A Host bundle for DeepSeek Harness that registers the `claude-agent` model
+A Host bundle for DeepSeek Harness that registers the `claude-native` model
 provider. It follows opencode's design: run the user's own, unmodified `claude`
 binary through Anthropic's official Claude Agent SDK. Authentication stays in
 Claude Code; the plugin contributes the harness tools (over MCP), history,
 sessions and usage accounting.
 
-Public repository: <https://github.com/clioo/dsh-claude-agent>
+Public repository: <https://github.com/Archmonger/dsh-claude-native>
 
 Current release: `v1.0.0` (MIT).
 
 ## State on the author's machine
 
-- Repository and installed bundle: `/Users/carlos/dsh-plugins/dsh-claude-agent`
+- Repository and installed bundle: `/Users/carlos/dsh-plugins/dsh-claude-native`
   (the profile links to this exact directory, so do not move it without
   reinstalling the bundle).
-- Registered workspace: `dsh-claude-agent`
+- Registered workspace: `dsh-claude-native`
   (`1257a4f4-d62a-4ded-b594-178824652aa1`).
-- The provider is installed in the `desktop` profile as `dsh-claude-agent` and
+- The provider is installed in the `desktop` profile as `dsh-claude-native` and
   loaded by the Host. After changing `lib/*.js`, reload the plugin row or restart
   DSH so the Host loads the new module generation.
-- Model catalog cache: `~/.dsh/state/claude-agent/models.json`.
-- Session records: `~/.dsh/state/claude-agent/sessions.json`.
+- Model catalog cache: `~/.dsh/state/claude-native/models.json`.
+- Session records: `~/.dsh/state/claude-native/sessions.json`.
 - `npm test` runs the offline unit/regression suite (Node's module mocks are used by the adapter test).
 - `npm run smoke` performs real Claude calls and spends tokens. It uses a
   temporary `DSH_HOME`, so it does not touch real state.
@@ -38,7 +38,7 @@ DeepSeek Harness ──MCP tools──► `claude` (user login) ──► Anthro
       history, UI                 official Agent SDK
 ```
 
-- `index.js` registers the `LlmAdapter` for provider `claude-agent`.
+- `index.js` registers the `LlmAdapter` for provider `claude-native`.
 - `lib/adapter.js` is the session state machine: launch fingerprint, resume,
   tool parking, idle shutdown, usage.
 - `lib/session.js` wraps one `claude` process (`query()`, streaming input,
@@ -130,5 +130,5 @@ gh release create vX.Y.Z --title ... --notes ...
 ```
 
 After changing runtime files, reload the plugin row in DSH, then confirm the
-model catalog probe rewrites `~/.dsh/state/claude-agent/models.json` (it proves
+model catalog probe rewrites `~/.dsh/state/claude-native/models.json` (it proves
 the Host loaded the new module and ran the SDK).

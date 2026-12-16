@@ -25,25 +25,25 @@ test('groups include producer-sourced context and compaction checkpoints', () =>
       compactionId: 'c1',
     }),
     message('user', 'runtime snapshot', { kind: 'runtime-context', form: 'snapshot', slot: 'runtime' }),
-    message('assistant', 'reply', { kind: 'model', provider: 'claude-agent' }),
+    message('assistant', 'reply', { kind: 'model', provider: 'claude-native' }),
   ]
   const result = groups(messages)
   assert.equal(result.length, 4)
   assert.equal(result[1].role, 'user')
   assert.equal(result[2].role, 'user')
   assert.notEqual(result[1].hash, result[2].hash)
-  assert.equal(result[3].provider, 'claude-agent')
+  assert.equal(result[3].provider, 'claude-native')
 })
 
 test('matchPrefix rejects edited assistant content and provider switches', () => {
   const first = groups([
     message('user', 'u1', { kind: 'user' }),
-    message('assistant', 'a1', { kind: 'model', provider: 'claude-agent' }),
+    message('assistant', 'a1', { kind: 'model', provider: 'claude-native' }),
     message('user', 'u2', { kind: 'user' }),
   ])
   const edited = groups([
     message('user', 'u1', { kind: 'user' }),
-    message('assistant', 'a1-edited', { kind: 'model', provider: 'claude-agent' }),
+    message('assistant', 'a1-edited', { kind: 'model', provider: 'claude-native' }),
     message('user', 'u2', { kind: 'user' }),
   ])
   assert.equal(matchPrefix(first, edited), 1)
@@ -87,7 +87,7 @@ test('unseenParts keeps compaction checkpoints and trailing ambient context in h
       kind: 'compact-checkpoint',
       compactionId: 'c2',
     }),
-    message('assistant', 'older reply', { kind: 'model', provider: 'claude-agent' }),
+    message('assistant', 'older reply', { kind: 'model', provider: 'claude-native' }),
     message('user', 'current human input', { kind: 'user' }),
     message('user', 'runtime snapshot', { kind: 'runtime-context', form: 'snapshot', slot: 'runtime' }),
   ]
@@ -109,7 +109,7 @@ test('unseenParts preserves tool call arguments and tool-addition/removal marker
   const messages = [
     {
       role: 'assistant',
-      source: { kind: 'model', provider: 'claude-agent' },
+      source: { kind: 'model', provider: 'claude-native' },
       content: [
         { type: 'text', text: 'calling' },
         { type: 'tool-call', id: 'c1', name: 'bash', arguments: '{"command":"echo hi"}' },

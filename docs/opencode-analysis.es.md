@@ -180,14 +180,14 @@ disposición de terceros, la ruta correcta pasa a ser API key (o un acuerdo
 comercial con Anthropic), no la suscripción del usuario.
 
 Marca: las guías del SDK permiten "Claude Agent" y prohíben "Claude Code" como
-nombre de producto. Este plugin se llama **Claude Agent** y no usa el nombre ni
+nombre de producto. Este plugin se llama **Claude Native** y no usa el nombre ni
 el logo de Claude Code.
 
 ## 5. Qué replica este plugin, y qué no
 
 Replicado:
 
-- proveedor `claude-agent`, nombre "Claude Agent";
+- proveedor `claude-native`, nombre "Claude Native";
 - binario del usuario, sin leer credenciales;
 - SDK oficial como única vía;
 - tools de DSH por MCP, con las nativas apagadas;
@@ -214,7 +214,7 @@ Con Claude Code 2.1.317 y una cuenta con suscripción:
 
 - El SDK arranca, ve la cuenta y lista modelos (`opus`, `sonnet`, `haiku`,
   `claude-opus-5-5`, …).
-- `dsh --profile claude-headless` con `provider: claude-agent` responde "hola".
+- `dsh --profile claude-headless` con `provider: claude-native` responde "hola".
 - Una tarea que usa `bash` produce `tool_call` → `tool_result` → segunda llamada
   → respuesta final "tool-ok".
 - Dos procesos DSH distintos sobre la misma sesión reanudan la transcripción de

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { mock, test } from 'node:test'
 
-process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'dsh-claude-agent-wire-'))
+process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'dsh-claude-native-wire-'))
 
 const state = {
   processes: 0,
@@ -97,7 +97,7 @@ mock.module('@anthropic-ai/claude-agent-sdk', {
   },
 })
 
-const { ClaudeAgentAdapter } = await import('../lib/adapter.js')
+const { ClaudeNativeAdapter } = await import('../lib/adapter.js')
 const { buildWireRequest, openAiResponseChunks, wireToDshOptions } =
   await import('../lib/openai-wire.js')
 
@@ -106,7 +106,7 @@ const user = (value, source = { kind: 'user' }) => ({ role: 'user', content: tex
 const assistant = (value, extra = {}) => ({
   role: 'assistant',
   content: Array.isArray(value) ? value : text(value),
-  source: { kind: 'model', provider: 'claude-agent' },
+  source: { kind: 'model', provider: 'claude-native' },
   ...extra,
 })
 const toolResult = (id, value) => ({
@@ -138,7 +138,7 @@ test('OpenAI wire roundtrip keeps messages, tool calls, source metadata and imag
     updates: [{ messageId: 'm1', additions: [{ name: 'bash' }] }],
   }
   const options = {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: 'sonnet',
     reasoningEffort: 'high',
     sessionId: 'session-wire',
@@ -184,7 +184,7 @@ test('OpenAI wire roundtrip keeps messages, tool calls, source metadata and imag
   assert.equal(headers['x-dsh-purpose'], 'compaction')
 
   const restored = wireToDshOptions(body, headers)
-  assert.equal(restored.provider, 'claude-agent')
+  assert.equal(restored.provider, 'claude-native')
   assert.equal(restored.sessionId, 'session-wire')
   assert.equal(restored.purpose, 'compaction')
   assert.equal(restored.reasoningEffort, 'high')
@@ -282,10 +282,10 @@ test('wire mode sends standard OpenAI wire through host fetch and applies middle
   }
   t.after(() => { globalThis.fetch = originalFetch })
 
-  const adapter = new ClaudeAgentAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
+  const adapter = new ClaudeNativeAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
   t.after(() => adapter.dispose())
   const result = await collect(adapter, {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: 'sonnet',
     sessionId: 'session-wire-e2e',
     messages: [
@@ -343,10 +343,10 @@ test('wire mode honors middleware that compacts history into a summary', async (
   }
   t.after(() => { globalThis.fetch = originalFetch })
 
-  const adapter = new ClaudeAgentAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
+  const adapter = new ClaudeNativeAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
   t.after(() => adapter.dispose())
   const result = await collect(adapter, {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: 'sonnet',
     sessionId: 'session-compact',
     messages: [
@@ -378,16 +378,16 @@ test('trailing middleware nudge reaches Claude but stays out of warm-session tra
   }
   t.after(() => { globalThis.fetch = originalFetch })
 
-  const adapter = new ClaudeAgentAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
+  const adapter = new ClaudeNativeAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
   t.after(() => adapter.dispose())
   const first = await collect(adapter, {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: 'sonnet',
     sessionId: 'session-nudge',
     messages: [system('system prompt'), user('hello')],
   })
   const second = await collect(adapter, {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: 'sonnet',
     sessionId: 'session-nudge',
     messages: [system('system prompt'), user('hello'), assistant(first.text), user('next')],
@@ -405,7 +405,7 @@ test('parked tool round forwards a user steering message alongside the tool resu
   state.inputs = []
   state.queries = []
   state.scenario = 'tool-steering'
-  const adapter = new ClaudeAgentAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
+  const adapter = new ClaudeNativeAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
   t.after(() => adapter.dispose())
   const echo = {
     name: 'echo',
@@ -414,7 +414,7 @@ test('parked tool round forwards a user steering message alongside the tool resu
   }
   const history = [system('system prompt'), user('Call echo with ping')]
   const first = await collect(adapter, {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: 'sonnet',
     sessionId: 'session-steering',
     messages: history,
@@ -424,7 +424,7 @@ test('parked tool round forwards a user steering message alongside the tool resu
   const call = first.blocks.find((block) => block.type === 'tool-call')
   assert.ok(call)
   const second = await collect(adapter, {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: 'sonnet',
     sessionId: 'session-steering',
     messages: [...history, assistant(first.blocks), toolResult(call.id, 'pong'), user('steer now')],
@@ -442,11 +442,11 @@ test('dispose waits for an active wire stream instead of truncating it', async (
   state.scenario = 'gated'
   let release
   state.gates.push(new Promise((resolve) => { release = resolve }))
-  const adapter = new ClaudeAgentAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
+  const adapter = new ClaudeNativeAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
   t.after(async () => { release(); await adapter.dispose() })
 
   const streamPromise = collect(adapter, {
-    provider: 'claude-agent',
+    provider: 'claude-native',
     model: 'sonnet',
     sessionId: 'session-retire',
     messages: [system('system prompt'), user('hello')],

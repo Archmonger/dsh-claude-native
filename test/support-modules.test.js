@@ -4,7 +4,7 @@
  * The Claude Agent SDK is mocked with node:test's module mocking so the catalog
  * probe can run offline. Store and catalog tests each get a throwaway DSH_HOME.
  *
- * @module dsh-claude-agent/test/support-modules
+ * @module dsh-claude-native/test/support-modules
  */
 
 import assert from 'node:assert/strict'
@@ -74,7 +74,7 @@ const {
   connectionEnv,
   which,
 } = await import('../lib/env.js')
-const { ClaudeAgentError, isAuthCode, llmError, resultError } = await import('../lib/errors.js')
+const { ClaudeNativeError, isAuthCode, llmError, resultError } = await import('../lib/errors.js')
 const { RecordStore, dshHome, loadCachedModels, saveCachedModels, stateDir } = await import('../lib/store.js')
 const { loadSdk } = await import('../lib/sdk.js')
 const { ModelCatalog } = await import('../lib/catalog.js')
@@ -90,7 +90,7 @@ after(() => {
 })
 
 async function withHome(fn) {
-  const home = mkdtempSync(join(tmpdir(), `dsh-claude-agent-support-${process.pid}-`))
+  const home = mkdtempSync(join(tmpdir(), `dsh-claude-native-support-${process.pid}-`))
   tempHomes.push(home)
   const previous = process.env.DSH_HOME
   process.env.DSH_HOME = home
@@ -103,7 +103,7 @@ async function withHome(fn) {
 }
 
 function writeStateFile(home, name, value) {
-  const dir = join(home, 'state', 'claude-agent')
+  const dir = join(home, 'state', 'claude-native')
   mkdirSync(dir, { recursive: true })
   const path = join(dir, name)
   writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value))
@@ -111,7 +111,7 @@ function writeStateFile(home, name, value) {
 }
 
 function readStateFile(home, name) {
-  return JSON.parse(readFileSync(join(home, 'state', 'claude-agent', name), 'utf8'))
+  return JSON.parse(readFileSync(join(home, 'state', 'claude-native', name), 'utf8'))
 }
 
 // ---------------------------------------------------------------------------
@@ -213,7 +213,7 @@ test('childEnv stamps the SDK client app and never mutates process.env', () => {
   delete process.env.CLAUDE_AGENT_SDK_CLIENT_APP
   try {
     const env = childEnv({})
-    assert.equal(env.CLAUDE_AGENT_SDK_CLIENT_APP, 'dsh-claude-agent/1.0.0')
+    assert.equal(env.CLAUDE_AGENT_SDK_CLIENT_APP, 'dsh-claude-native/1.0.0')
     assert.equal('CLAUDE_AGENT_SDK_CLIENT_APP' in process.env, false)
   } finally {
     if (previous !== undefined) process.env.CLAUDE_AGENT_SDK_CLIENT_APP = previous
@@ -268,9 +268,9 @@ test('which searches PATH entries, supports the Path fallback and skips unusable
 // errors.js — error construction and classification.
 // ---------------------------------------------------------------------------
 
-test('ClaudeAgentError publishes code and failure fields, adding status only when numeric', () => {
-  const plain = new ClaudeAgentError('boom', 'PROVIDER_ERROR')
-  assert.equal(plain.name, 'ClaudeAgentError')
+test('ClaudeNativeError publishes code and failure fields, adding status only when numeric', () => {
+  const plain = new ClaudeNativeError('boom', 'PROVIDER_ERROR')
+  assert.equal(plain.name, 'ClaudeNativeError')
   assert.ok(plain instanceof Error)
   assert.equal(plain.code, 'PROVIDER_ERROR')
   assert.equal(plain.failure.message, 'boom')
@@ -278,7 +278,7 @@ test('ClaudeAgentError publishes code and failure fields, adding status only whe
   assert.equal('status' in plain.failure, false)
   assert.equal('providerRetryAfterMs' in plain.failure, false)
 
-  const rich = new ClaudeAgentError('slow', 'RATE_LIMIT', { status: 429, providerRetryAfterMs: 60_000, cause: 'x' })
+  const rich = new ClaudeNativeError('slow', 'RATE_LIMIT', { status: 429, providerRetryAfterMs: 60_000, cause: 'x' })
   assert.equal(rich.failure.status, 429)
   assert.equal(rich.failure.providerRetryAfterMs, 60_000)
   assert.equal(rich.cause, 'x')
@@ -290,7 +290,7 @@ test('llmError builds an Error carrying the stable code', () => {
   const err = llmError('nope', 'SOME_CODE', { status: 503 })
   assert.ok(err instanceof Error)
   assert.equal(err.code, 'SOME_CODE')
-  if (err instanceof ClaudeAgentError) {
+  if (err instanceof ClaudeNativeError) {
     assert.equal(err.failure.status, 503)
   }
 })
@@ -412,7 +412,7 @@ test('dshHome prefers DSH_HOME and falls back to ~/.dsh', () => {
     if (previous === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previous
   }
-  assert.equal(stateDir(), join(dshHome(), 'state', 'claude-agent'))
+  assert.equal(stateDir(), join(dshHome(), 'state', 'claude-native'))
 })
 
 // ---------------------------------------------------------------------------
@@ -447,9 +447,9 @@ test('RecordStore flushes automatically after the debounce window', async () => 
   await withHome(async (home) => {
     const store = new RecordStore()
     store.set('s1', { claudeSessionId: 'claude-1', seen: [] })
-    assert.equal(existsSync(join(home, 'state', 'claude-agent', 'sessions.json')), false)
+    assert.equal(existsSync(join(home, 'state', 'claude-native', 'sessions.json')), false)
     await new Promise((resolve) => setTimeout(resolve, 500))
-    assert.equal(existsSync(join(home, 'state', 'claude-agent', 'sessions.json')), true)
+    assert.equal(existsSync(join(home, 'state', 'claude-native', 'sessions.json')), true)
     store.close()
   })
 })

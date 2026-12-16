@@ -257,14 +257,14 @@ mock.module('@anthropic-ai/claude-agent-sdk', {
   },
 })
 
-const { ClaudeAgentAdapter, PROVIDER, PROVIDER_NAME } = await import('../lib/adapter.js')
+const { ClaudeNativeAdapter, PROVIDER, PROVIDER_NAME } = await import('../lib/adapter.js')
 
 const system = (text) => ({ role: 'system', content: [{ type: 'text', text }], source: { kind: 'system-prompt' } })
 const user = (text, source = { kind: 'user' }) => ({ role: 'user', content: [{ type: 'text', text }], source })
 const assistant = (content, extra = {}) => ({
   role: 'assistant',
   content: Array.isArray(content) ? content : [{ type: 'text', text: content }],
-  source: { kind: 'model', provider: 'claude-agent' },
+  source: { kind: 'model', provider: 'claude-native' },
   ...extra,
 })
 const toolResult = (id, text, extra = {}) => ({
@@ -285,7 +285,7 @@ function config(extra = {}) {
 }
 
 function makeAdapter(extraConfig = {}, ctxExtra = {}) {
-  return new ClaudeAgentAdapter({
+  return new ClaudeNativeAdapter({
     config: config(extraConfig),
     ctx: { get: () => undefined, llm: {}, ...ctxExtra },
   })
@@ -317,11 +317,11 @@ test('provider metadata: providerInfo, image pricing, retry policy', async () =>
   resetState()
   const adapter = makeAdapter()
   try {
-    assert.equal(PROVIDER, 'claude-agent')
-    assert.equal(PROVIDER_NAME, 'Claude Agent')
-    assert.deepEqual(adapter.providerInfo('claude-agent'), { id: 'claude-agent', name: 'Claude Agent' })
+    assert.equal(PROVIDER, 'claude-native')
+    assert.equal(PROVIDER_NAME, 'Claude Native')
+    assert.deepEqual(adapter.providerInfo('claude-native'), { id: 'claude-native', name: 'Claude Native' })
     assert.equal(adapter.imageRequestPricing(), undefined)
-    assert.deepEqual(adapter.imageRequestTarget('claude-agent', 'sonnet', { width: 10, height: 20, bytes: 30 }), {
+    assert.deepEqual(adapter.imageRequestTarget('claude-native', 'sonnet', { width: 10, height: 20, bytes: 30 }), {
       width: 10,
       height: 20,
       maxBytes: 30,
@@ -339,13 +339,13 @@ test('listModels advertises the fallback catalog before any probe answers', asyn
   resetState()
   const adapter = makeAdapter()
   try {
-    const models = await adapter.listModels('claude-agent')
+    const models = await adapter.listModels('claude-native')
     assert.deepEqual(
       models.map((model) => model.id).sort(),
       ['haiku', 'opus', 'sonnet'],
     )
     for (const model of models) {
-      assert.equal(model.provider, 'claude-agent')
+      assert.equal(model.provider, 'claude-native')
       assert.deepEqual(model.inputModalities, ['text', 'image'])
       assert.equal(typeof model.name, 'string')
     }
@@ -368,7 +368,7 @@ test('catalog probe replaces the fallback list with the models Claude reports', 
     assert.deepEqual(probed.map((model) => model.id), ['sonnet', 'haiku'], '`default` is filtered out')
     assert.equal(probed[0].name, 'Sonnet 4')
     assert.equal(probed[0].description, 'balanced')
-    const models = await adapter.listModels('claude-agent')
+    const models = await adapter.listModels('claude-native')
     assert.deepEqual(models.map((model) => model.id), ['sonnet', 'haiku'])
     assert.equal(models[0].description, 'balanced')
   } finally {
@@ -383,8 +383,8 @@ test('resolveModel maps efforts, context window and configured maxOutputTokens',
   const adapter = makeAdapter({ maxOutputTokens: 4096 })
   try {
     await adapter.catalog.refresh()
-    const resolved = await adapter.resolveModel('claude-agent', 'sonnet')
-    assert.equal(resolved.provider, 'claude-agent')
+    const resolved = await adapter.resolveModel('claude-native', 'sonnet')
+    assert.equal(resolved.provider, 'claude-native')
     assert.equal(resolved.id, 'sonnet')
     assert.equal(resolved.name, 'Sonnet')
     assert.equal(resolved.context.contextWindow, 1_000_000, 'discovered via getContextUsage')
@@ -407,14 +407,14 @@ test('resolveModel falls back for unknown models and prepareCall wires stream()'
   resetState()
   const adapter = makeAdapter()
   try {
-    const resolved = await adapter.resolveModel('claude-agent', 'mystery-model')
+    const resolved = await adapter.resolveModel('claude-native', 'mystery-model')
     assert.equal(resolved.id, 'mystery-model')
     assert.equal(resolved.name, 'mystery-model')
     assert.equal(resolved.context.contextWindow, 200_000)
     assert.equal(resolved.defaultMaxTokens, undefined)
     assert.equal(resolved.reasoning, undefined)
 
-    const prepared = await adapter.prepareCall('claude-agent', 'mystery-model')
+    const prepared = await adapter.prepareCall('claude-native', 'mystery-model')
     assert.equal(prepared.model.id, 'mystery-model')
     assert.equal(typeof prepared.stream, 'function')
   } finally {
@@ -431,7 +431,7 @@ test('primary launch passes the isolation contract to the SDK', async () => {
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'launch-options',
       messages: [system('be kind'), user('hello')],
@@ -470,7 +470,7 @@ test('launch without tools registers no MCP server and no tool aliases', async (
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'no-tools',
       messages: [user('hello')],
@@ -495,7 +495,7 @@ test('config plumbing: cwd, maxOutputTokens env, connection env, debug stderr', 
   })
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'config-plumbing',
       messages: [user('hello')],
@@ -520,7 +520,7 @@ test('a missing Claude Code executable fails with CLAUDE_MISSING', async () => {
   try {
     await rejectsStream(
       adapter,
-      { provider: 'claude-agent', model: 'sonnet', sessionId: 'missing-exe', messages: [user('hi')] },
+      { provider: 'claude-native', model: 'sonnet', sessionId: 'missing-exe', messages: [user('hi')] },
       (error) => {
         assert.equal(error.code, 'CLAUDE_MISSING')
         assert.match(error.message, /definitely-not-claude/)
@@ -537,7 +537,7 @@ test('a missing Claude Code executable fails with CLAUDE_MISSING', async () => {
     process.env.PATH = HOME
     await rejectsStream(
       bare,
-      { provider: 'claude-agent', model: 'sonnet', sessionId: 'missing-default', messages: [user('hi')] },
+      { provider: 'claude-native', model: 'sonnet', sessionId: 'missing-default', messages: [user('hi')] },
       (error) => {
         assert.equal(error.code, 'CLAUDE_MISSING')
         assert.match(error.message, /claude auth login/)
@@ -559,7 +559,7 @@ test('a plain turn streams text, usage and finish, and records the session', asy
   const adapter = makeAdapter()
   try {
     const result = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'plain-turn',
       messages: [system('sys'), user('hello')],
@@ -585,7 +585,7 @@ test('per-message usage wins over the whole-turn aggregate and resets between st
   const adapter = makeAdapter()
   try {
     const first = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'usage-1',
       messages: [user('hello')],
@@ -598,7 +598,7 @@ test('per-message usage wins over the whole-turn aggregate and resets between st
     assert.equal(first.usage?.totalTokens, 100 + 60 + 5 + 7, 'totalTokens feeds the cache-hit denominator')
 
     const second = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'usage-1',
       messages: [user('hello'), assistant(first.blocks), user('again')],
@@ -615,7 +615,7 @@ test('thinking blocks stream as reasoning deltas', async () => {
   const adapter = makeAdapter()
   try {
     const result = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'thinking-turn',
       messages: [user('think hard')],
@@ -634,7 +634,7 @@ test('max_tokens stop reason maps to a max-tokens finish', async () => {
   const adapter = makeAdapter()
   try {
     const result = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'max-tokens-turn',
       messages: [user('go')],
@@ -654,7 +654,7 @@ test('a purpose call runs an ephemeral process that never touches the record', a
   const adapter = makeAdapter()
   try {
     const result = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'haiku',
       sessionId: 'titles-session',
       purpose: 'titles',
@@ -682,7 +682,7 @@ test('every purpose call launches its own fresh process', async () => {
   try {
     for (const purpose of ['titles', 'compaction', 'summary']) {
       await runStep(adapter, {
-        provider: 'claude-agent',
+        provider: 'claude-native',
         model: 'haiku',
         sessionId: 'side-calls',
         purpose,
@@ -701,7 +701,7 @@ test('an ephemeral call without a system prompt keeps the Claude preset', async 
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'haiku',
       sessionId: 'eph-preset',
       purpose: 'summary',
@@ -721,7 +721,7 @@ test('an ephemeral summary ending on an assistant message gets a follow instruct
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'haiku',
       sessionId: 'eph-tail',
       purpose: 'summary',
@@ -744,7 +744,7 @@ test('an ephemeral call with no readable message fails EMPTY_PROMPT', async () =
     await rejectsStream(
       adapter,
       {
-        provider: 'claude-agent',
+        provider: 'claude-native',
         model: 'haiku',
         sessionId: 'eph-empty',
         purpose: 'titles',
@@ -769,7 +769,7 @@ test('a primary call with no readable message fails EMPTY_PROMPT and stops the p
   try {
     await rejectsStream(
       adapter,
-      { provider: 'claude-agent', model: 'sonnet', sessionId: 'primary-empty', messages: [system('sys')] },
+      { provider: 'claude-native', model: 'sonnet', sessionId: 'primary-empty', messages: [system('sys')] },
       (error) => {
         assert.equal(error.code, 'EMPTY_PROMPT')
         return true
@@ -794,7 +794,7 @@ test('records survive an adapter restart and warm history resumes the transcript
   let claudeSessionId
   try {
     await runStep(first, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'persist-1',
       messages: [system('sys'), user('hello')],
@@ -815,7 +815,7 @@ test('records survive an adapter restart and warm history resumes the transcript
     assert.ok(record, 'the new adapter instance reads the persisted record')
     assert.equal(record.claudeSessionId, claudeSessionId)
     const result = await runStep(second, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'persist-1',
       messages: [system('sys'), user('hello'), assistant('Echo: hello'), user('next question')],
@@ -838,7 +838,7 @@ test('a vanished Claude transcript degrades to a fresh replay with a checkpoint'
   const first = makeAdapter()
   try {
     await runStep(first, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'persist-2',
       messages: [system('sys'), user('hello')],
@@ -852,7 +852,7 @@ test('a vanished Claude transcript degrades to a fresh replay with a checkpoint'
   const second = makeAdapter()
   try {
     const result = await runStep(second, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'persist-2',
       messages: [system('sys'), user('hello'), assistant('Echo: hello'), user('next')],
@@ -872,7 +872,7 @@ test('a transient getSessionInfo failure also degrades to a fresh replay', async
   const first = makeAdapter()
   try {
     await runStep(first, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'persist-3',
       messages: [user('hello')],
@@ -886,7 +886,7 @@ test('a transient getSessionInfo failure also degrades to a fresh replay', async
   const second = makeAdapter()
   try {
     const result = await runStep(second, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'persist-3',
       messages: [user('hello'), assistant('Echo: hello'), user('next')],
@@ -904,7 +904,7 @@ test('a system prompt change drops the record and replays from scratch', async (
   const first = makeAdapter()
   try {
     await runStep(first, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'persist-4',
       messages: [system('old system'), user('hello')],
@@ -918,7 +918,7 @@ test('a system prompt change drops the record and replays from scratch', async (
   const second = makeAdapter()
   try {
     await runStep(second, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'persist-4',
       messages: [system('new system'), user('hello'), assistant('Echo: hello'), user('next')],
@@ -938,7 +938,7 @@ test('retrying a finished turn regenerates in a new transcript instead of resumi
   let firstClaudeId
   try {
     const first = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'retry-turn',
       messages: [system('sys'), user('hello')],
@@ -956,7 +956,7 @@ test('retrying a finished turn regenerates in a new transcript instead of resumi
   const second = makeAdapter()
   try {
     const retry = await runStep(second, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'retry-turn',
       messages: [system('sys'), user('hello'), assistant('Echo: hello')],
@@ -979,14 +979,14 @@ test('editing history retires the warm process and replays fresh', async () => {
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'edit-turn',
       messages: [system('sys'), user('hello')],
     })
     assert.equal(state.processes, 1)
     const edited = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'edit-turn',
       messages: [system('sys'), user('hello there'), assistant('Echo: hello'), user('next')],
@@ -1005,14 +1005,14 @@ test('a model switch hot-swaps the warm process without a restart', async () => 
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'model-swap',
       messages: [user('hello')],
     })
     assert.equal(state.processes, 1)
     const second = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'opus',
       sessionId: 'model-swap',
       messages: [user('hello'), assistant('Echo: hello'), user('again')],
@@ -1031,14 +1031,14 @@ test('a launch-settings change (tools) retires the warm process', async () => {
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'launch-change',
       messages: [user('hello')],
     })
     assert.equal(state.processes, 1)
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'launch-change',
       messages: [user('hello'), assistant('Echo: hello'), user('again')],
@@ -1059,7 +1059,7 @@ test('reasoning effort is mapped, clamped and passed at launch', async () => {
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'effort-1',
       reasoningEffort: 'minimal',
@@ -1068,7 +1068,7 @@ test('reasoning effort is mapped, clamped and passed at launch', async () => {
     assert.equal(state.queries[0].options.effort, 'low', 'minimal maps to low')
 
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'effort-2',
       reasoningEffort: 'none',
@@ -1077,7 +1077,7 @@ test('reasoning effort is mapped, clamped and passed at launch', async () => {
     assert.equal(state.queries[1].options.effort, undefined, 'none drops the effort entirely')
 
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'effort-3',
       reasoningEffort: 'nonsense',
@@ -1086,7 +1086,7 @@ test('reasoning effort is mapped, clamped and passed at launch', async () => {
     assert.equal(state.queries[2].options.effort, undefined, 'unknown efforts are ignored')
 
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'effort-4',
       reasoningEffort: 'xhigh',
@@ -1103,7 +1103,7 @@ test('an effort change hot-swaps the warm process via applyFlagSettings', async 
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'effort-swap',
       reasoningEffort: 'low',
@@ -1111,7 +1111,7 @@ test('an effort change hot-swaps the warm process via applyFlagSettings', async 
     })
     assert.equal(state.processes, 1)
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'effort-swap',
       reasoningEffort: 'high',
@@ -1129,7 +1129,7 @@ test('per-request maxTokens overrides the configured default', async () => {
   const adapter = makeAdapter({ maxOutputTokens: 2048 })
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'max-output',
       maxTokens: 512,
@@ -1150,7 +1150,7 @@ test('a tool round parks the process and remembers the reply group', async () =>
   const adapter = makeAdapter()
   try {
     const result = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-1',
       messages: [system('sys'), user('call echo')],
@@ -1179,7 +1179,7 @@ test('delivering tool results resumes the parked turn and clears parked state', 
   try {
     const history = [system('sys'), user('call echo')]
     const first = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-2',
       messages: history,
@@ -1187,7 +1187,7 @@ test('delivering tool results resumes the parked turn and clears parked state', 
     })
     const call = first.blocks.find((block) => block.type === 'tool-call')
     const second = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-2',
       messages: [...history, assistant(first.blocks), toolResult(call.id, 'pong')],
@@ -1198,7 +1198,7 @@ test('delivering tool results resumes the parked turn and clears parked state', 
     assert.equal(adapter.entries.get('park-2').process.parked, undefined, 'parked state is cleared')
 
     const third = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-2',
       messages: [
@@ -1223,7 +1223,7 @@ test('a parked continuation carries extra user steering alongside the results', 
   try {
     const history = [system('sys'), user('call echo')]
     const first = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-3',
       messages: history,
@@ -1231,7 +1231,7 @@ test('a parked continuation carries extra user steering alongside the results', 
     })
     const call = first.blocks.find((block) => block.type === 'tool-call')
     const second = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-3',
       messages: [...history, assistant(first.blocks), toolResult(call.id, 'pong'), user('actually, steer now')],
@@ -1253,7 +1253,7 @@ test('partial tool results break the parked round and force a fresh replay', asy
   try {
     const history = [system('sys'), user('call echo')]
     const first = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-4',
       messages: history,
@@ -1262,7 +1262,7 @@ test('partial tool results break the parked round and force a fresh replay', asy
     const call = first.blocks.find((block) => block.type === 'tool-call')
     // The continuation is missing the tool result: the round can no longer complete.
     const second = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-4',
       messages: [...history, assistant(first.blocks), user('forget the tool, just answer')],
@@ -1285,7 +1285,7 @@ test('an edited history under a parked round also forces a fresh replay', async 
   try {
     const history = [system('sys'), user('call echo')]
     const first = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-5',
       messages: history,
@@ -1293,7 +1293,7 @@ test('an edited history under a parked round also forces a fresh replay', async 
     })
     const call = first.blocks.find((block) => block.type === 'tool-call')
     const second = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-5',
       messages: [...history, assistant('totally different reply'), toolResult(call.id, 'pong')],
@@ -1313,7 +1313,7 @@ test('duplicate tool results are deduplicated to one delivery', async () => {
   try {
     const history = [system('sys'), user('call echo')]
     const first = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-6',
       messages: history,
@@ -1321,7 +1321,7 @@ test('duplicate tool results are deduplicated to one delivery', async () => {
     })
     const call = first.blocks.find((block) => block.type === 'tool-call')
     const second = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'park-6',
       messages: [
@@ -1344,7 +1344,7 @@ test('a call to a tool the harness did not offer never parks the turn', async ()
   const adapter = makeAdapter()
   try {
     const result = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'unknown-tool',
       messages: [user('do the thing')],
@@ -1375,7 +1375,7 @@ test('mid-stream abort interrupts the process and records an interrupted turn', 
   const controller = new AbortController()
   try {
     const iterator = adapter.stream({
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'abort-turn',
       messages: [user('hello')],
@@ -1409,7 +1409,7 @@ test('an aborted stream before delivery stops the process and records an interru
     await rejectsStream(
       adapter,
       {
-        provider: 'claude-agent',
+        provider: 'claude-native',
         model: 'sonnet',
         sessionId: 'abort-early',
         messages: [user('hello')],
@@ -1436,7 +1436,7 @@ test('a failed result is rethrown and the record is marked interrupted', async (
   try {
     await rejectsStream(
       adapter,
-      { provider: 'claude-agent', model: 'sonnet', sessionId: 'fail-turn', messages: [user('hello')] },
+      { provider: 'claude-native', model: 'sonnet', sessionId: 'fail-turn', messages: [user('hello')] },
       (error) => {
         assert.match(error.message, /boom during execution/)
         assert.equal(error.code, 'PROVIDER_ERROR')
@@ -1459,7 +1459,7 @@ test('a 500 status maps to PROVIDER_ERROR', async () => {
   try {
     await rejectsStream(
       adapter,
-      { provider: 'claude-agent', model: 'sonnet', sessionId: 'fail-500', messages: [user('hello')] },
+      { provider: 'claude-native', model: 'sonnet', sessionId: 'fail-500', messages: [user('hello')] },
       (error) => {
         assert.equal(error.code, 'PROVIDER_ERROR')
         assert.match(error.message, /HTTP 500/)
@@ -1477,7 +1477,7 @@ test('a login failure rewrites the /login hint', async () => {
   try {
     await rejectsStream(
       adapter,
-      { provider: 'claude-agent', model: 'sonnet', sessionId: 'fail-login', messages: [user('hello')] },
+      { provider: 'claude-native', model: 'sonnet', sessionId: 'fail-login', messages: [user('hello')] },
       (error) => {
         assert.equal(error.code, 'PROVIDER_ERROR')
         assert.match(error.message, /Run `claude auth login` in a terminal/)
@@ -1496,7 +1496,7 @@ test('a process that ends without a result surfaces SESSION_CLOSED', async () =>
   try {
     await rejectsStream(
       adapter,
-      { provider: 'claude-agent', model: 'sonnet', sessionId: 'no-result-turn', messages: [user('hello')] },
+      { provider: 'claude-native', model: 'sonnet', sessionId: 'no-result-turn', messages: [user('hello')] },
       (error) => {
         assert.equal(error.code, 'SESSION_CLOSED')
         return true
@@ -1517,7 +1517,7 @@ test('abandoning the stream tears the process down and marks the record', async 
   const adapter = makeAdapter()
   try {
     for await (const chunk of adapter.stream({
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'abandon-turn',
       messages: [user('hello')],
@@ -1543,7 +1543,7 @@ test('an initialization failure propagates and tears the process down', async ()
   try {
     await rejectsStream(
       adapter,
-      { provider: 'claude-agent', model: 'sonnet', sessionId: 'init-fail', messages: [user('hello')] },
+      { provider: 'claude-native', model: 'sonnet', sessionId: 'init-fail', messages: [user('hello')] },
       /sdk exploded during init/,
     )
     assert.equal(state.closes, 1)
@@ -1559,7 +1559,7 @@ test('an incompatible Claude Code version is rejected with INCOMPATIBLE_VERSION'
   try {
     await rejectsStream(
       adapter,
-      { provider: 'claude-agent', model: 'sonnet', sessionId: 'old-version', messages: [user('hello')] },
+      { provider: 'claude-native', model: 'sonnet', sessionId: 'old-version', messages: [user('hello')] },
       (error) => {
         assert.equal(error.code, 'INCOMPATIBLE_VERSION')
         assert.match(error.message, /too old/)
@@ -1576,13 +1576,13 @@ test('dispose stops every live process and closes the store', async () => {
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'dispose-1',
       messages: [user('hello')],
     })
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'dispose-2',
       messages: [user('hello')],
@@ -1605,7 +1605,7 @@ test('the idle timer stops an unused warm process', async () => {
   const adapter = makeAdapter({ idleMinutes: 0.002 }) // ~120 ms
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'idle-turn',
       messages: [user('hello')],
@@ -1624,7 +1624,7 @@ test('the parked timer stops an abandoned tool round', async () => {
   const adapter = makeAdapter({ parkedMinutes: 0.002 }) // ~120 ms
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'parked-idle',
       messages: [system('sys'), user('call echo')],
@@ -1644,7 +1644,7 @@ test('a new turn cancels the pending idle timer', async () => {
   const adapter = makeAdapter({ idleMinutes: 0.005 }) // ~300 ms
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'idle-cancel',
       messages: [user('hello')],
@@ -1652,7 +1652,7 @@ test('a new turn cancels the pending idle timer', async () => {
     await new Promise((resolve) => setTimeout(resolve, 150))
     // The timer was armed but the turn arrives before it fires.
     const second = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'idle-cancel',
       messages: [user('hello'), assistant('Echo: hello'), user('again')],
@@ -1671,7 +1671,7 @@ test('a new turn cancels the pending idle timer', async () => {
 
 test('image attachments are read through the host and sent as base64', async () => {
   resetState()
-  const adapter = new ClaudeAgentAdapter({
+  const adapter = new ClaudeNativeAdapter({
     config: config(),
     ctx: {
       llm: {},
@@ -1691,7 +1691,7 @@ test('image attachments are read through the host and sent as base64', async () 
       ],
     }
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'image-turn',
       messages: [withImage],
@@ -1710,7 +1710,7 @@ test('image attachments are read through the host and sent as base64', async () 
 
 test('an unreadable image attachment degrades to a text placeholder', async () => {
   resetState()
-  const adapter = new ClaudeAgentAdapter({
+  const adapter = new ClaudeNativeAdapter({
     config: config(),
     ctx: {
       llm: {},
@@ -1727,7 +1727,7 @@ test('an unreadable image attachment degrades to a text placeholder', async () =
       ],
     }
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'image-fail',
       messages: [broken],
@@ -1749,7 +1749,7 @@ test('file attachments and tool-call history render as text', async () => {
       content: [{ type: 'file', attachment: { attachmentId: 'f1', name: 'notes.txt', bytes: 120 } }],
     }
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'file-turn',
       messages: [
@@ -1773,7 +1773,7 @@ test('a rebuilt transcript ending on a non-user message gets a continue instruct
   const adapter = makeAdapter()
   try {
     await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'tail-assistant',
       messages: [
@@ -1799,7 +1799,7 @@ test('trackedContent replaces middleware-decorated message content in the record
       trackedContent: [{ type: 'text', text: 'hello' }],
     }
     const result = await runStep(adapter, {
-      provider: 'claude-agent',
+      provider: 'claude-native',
       model: 'sonnet',
       sessionId: 'tracked',
       messages: [nudged],
@@ -1823,13 +1823,13 @@ test('trackedContent replaces middleware-decorated message content in the record
 
 test('a retired wire adapter rejects new streams', async () => {
   resetState()
-  const adapter = new ClaudeAgentAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
+  const adapter = new ClaudeNativeAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
   try {
     await adapter.dispose()
     assert.equal(adapter.retiring, true)
     await rejectsStream(
       adapter,
-      { provider: 'claude-agent', model: 'sonnet', sessionId: 'retired-wire', messages: [user('hello')] },
+      { provider: 'claude-native', model: 'sonnet', sessionId: 'retired-wire', messages: [user('hello')] },
       (error) => {
         assert.equal(error.code, 'PROVIDER_ERROR')
         assert.match(error.message, /shutting down/)
@@ -1843,14 +1843,14 @@ test('a retired wire adapter rejects new streams', async () => {
 
 test('an already-aborted wire stream fails with AbortError', async () => {
   resetState()
-  const adapter = new ClaudeAgentAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
+  const adapter = new ClaudeNativeAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
   try {
     const controller = new AbortController()
     controller.abort()
     await rejectsStream(
       adapter,
       {
-        provider: 'claude-agent',
+        provider: 'claude-native',
         model: 'sonnet',
         sessionId: 'aborted-wire',
         messages: [user('hello')],
@@ -1869,7 +1869,7 @@ test('an already-aborted wire stream fails with AbortError', async () => {
 
 test('wire mode shares the core catalog and disposes cleanly', async () => {
   resetState()
-  const adapter = new ClaudeAgentAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
+  const adapter = new ClaudeNativeAdapter({ config: config(), ctx: { get: () => undefined }, wire: true })
   try {
     assert.equal(adapter.wireMode, true)
     assert.equal(adapter.core.wireMode, false)
