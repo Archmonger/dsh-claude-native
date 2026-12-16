@@ -157,8 +157,12 @@ The design fits the exception, not the prohibition:
    handling. The login happens in `claude`, Anthropic's own client.
 2. **It does not collect, store or intermediate credentials.** The plugin never
    opens the credential file and never sees a token.
-3. **It does not route requests on anyone's behalf.** The request is made by the
-   user's `claude` binary, on the user's machine, with the user's account.
+3. **It does not route Anthropic requests on anyone's behalf.** Every Anthropic
+   request is made by the user's `claude` binary, on the user's machine, with
+   the user's account. The plugin's private loopback wire endpoint only lets
+   the local Harness middleware inspect/rewrite the provider request before
+   Claude receives it; it does not handle credentials or forward Anthropic
+   traffic through a shared service.
 4. **It does not modify the binary.** It only passes documented options and
    environment variables.
 5. **It does not disable authentication methods.** It clears

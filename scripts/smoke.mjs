@@ -100,11 +100,26 @@ try {
   })
   const call = toolTurn.blocks.find((block) => block.type === 'tool-call')
   if (call === undefined) throw new Error('Claude did not call the echo tool')
-  await step('tool continuation', {
+  const toolContinuation = await step('tool continuation', {
     provider: 'claude-agent',
     model: MODEL,
     sessionId: toolSession,
     messages: [...toolHistory, assistant(toolTurn.blocks), toolResult(call.id, 'pong')],
+    tools: [echo],
+  })
+  // A third turn after the tool round must be a normal turn, not another
+  // continuation of already-answered tool calls.
+  await step('turn after tool round', {
+    provider: 'claude-agent',
+    model: MODEL,
+    sessionId: toolSession,
+    messages: [
+      ...toolHistory,
+      assistant(toolTurn.blocks),
+      toolResult(call.id, 'pong'),
+      assistant(toolContinuation.blocks),
+      user('Reply with exactly: done'),
+    ],
     tools: [echo],
   })
 } finally {

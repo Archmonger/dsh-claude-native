@@ -19,7 +19,7 @@ export const inject = ['llm']
  * @param {object} [config] - the `claude-agent` row's config.
  */
 export function apply(ctx, config = {}) {
-  const adapter = new ClaudeAgentAdapter({ config, ctx, log: ctx.logger })
+  const adapter = new ClaudeAgentAdapter({ config, ctx, log: ctx.logger, wire: true })
 
   ctx.effect(() => {
     const registration = ctx.llm.registerAdapter([PROVIDER], adapter)
@@ -28,7 +28,7 @@ export function apply(ctx, config = {}) {
     adapter.catalog.warm()
     return () => {
       registration()
-      void adapter.dispose()
+      return adapter.dispose()
     }
   }, 'claude-agent: provider')
 }

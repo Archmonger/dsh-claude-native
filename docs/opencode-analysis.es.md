@@ -159,9 +159,12 @@ prohibición:
    Anthropic.
 2. **No recoge, guarda ni intermedia credenciales.** El plugin no abre el fichero
    de credenciales ni ve el token.
-3. **No enruta peticiones por cuenta de nadie.** La petición la hace el binario
-   `claude` del usuario, en su máquina, con su propia cuenta. El plugin no es un
-   proxy.
+3. **No enruta peticiones a Anthropic por cuenta de nadie.** Cada petición a
+   Anthropic la hace el binario `claude` del usuario, en su máquina, con su
+   propia cuenta. El endpoint local de loopback del plugin solo permite que el
+   middleware local de Harness inspeccione o reescriba la petición del
+   proveedor antes de que la reciba Claude; no maneja credenciales ni reenvía
+   tráfico a Anthropic a través de un servicio compartido.
 4. **No modifica el binario.** Solo le pasa opciones y variables documentadas.
 5. **No desactiva métodos de autenticación.** Al contrario: borra
    `CLAUDE_CODE_SIMPLE`, que precisamente saltaría el login.

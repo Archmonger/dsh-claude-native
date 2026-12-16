@@ -12,7 +12,7 @@ The short version: **do not become a third-party client for subscription credent
 
 - The plugin never reads `~/.claude/.credentials.json`, never runs an OAuth flow, and has no login screen.
 - Every model request is made by the `claude` program the user installed and signed in with, on the user's machine, under the user's own account.
-- Nothing is collected, stored, proxied or replayed: the plugin only passes documented SDK options and environment variables.
+- Nothing is collected or stored: the plugin only passes documented SDK options and environment variables. To let DeepSeek Harness's own middleware inspect the provider request, the plugin runs a private loopback OpenAI Chat Completions endpoint inside the Host; the `claude` binary still makes every Anthropic request with its own login.
 - The binary is not modified, and no authentication method is disabled. On the contrary, the plugin clears `CLAUDE_CODE_SIMPLE`, which would skip the login.
 - Branding follows the [Agent SDK branding guidelines](https://code.claude.com/docs/en/agent-sdk/overview.md#branding-guidelines): "Claude Agent" is allowed, "Claude Code" as a product name is not.
 
@@ -27,8 +27,9 @@ For a **hosted product** that offers Claude to third parties, use API key authen
 - **Claude models from your own login**: Opus, Sonnet, Haiku and the explicit model ids Claude Code reports, discovered at runtime and cached.
 - **Harness tools over MCP**: Claude Code's built-in tools are off. The harness's tools are exposed through an in-process MCP server with their JSON Schemas sent verbatim.
 - **Tool rounds that survive**: a Claude turn parks at a tool boundary and resumes when the harness returns the results, instead of losing the process.
-- **History that resumes**: the harness history is the source of truth; only what Claude has not seen is sent, and Claude's transcript is resumed across restarts.
+- **History that resumes**: the harness history is the source of truth. Producer-sourced messages (compaction checkpoints from any plugin, runtime snapshots, skill catalogs, notices) keep their kind/form, edited assistant content retires the old prefix, and only what Claude has not seen is sent; Claude's transcript is resumed across restarts.
 - **Isolation**: no Claude Code settings files, hooks, skills, `CLAUDE.md`, MCP servers, auto-memory, auto-compaction, advisor, tool search, or non-streaming/refusal fallbacks.
+- **Host middleware compatibility**: a loopback OpenAI Chat Completions wire layer lets Host fetch/llm-stream middleware (compaction, nudge, and context plugins) see and rewrite the request before it is applied to Claude. Message provenance, hidden context, tool calls and arguments, images, and interruption-safe disposal survive the wire round trip; middleware-only trailing nudges are forwarded without breaking warm-session reuse.
 - **Correct usage reporting**: per-call token usage, including cache reads and writes, so the harness can show the real prompt-cache hit rate.
 - **Lazy SDK**: the SDK is loaded on first use and can be swapped for one from `PATH` or a configured executable.
 
@@ -152,10 +153,26 @@ DeepSeek Harness ──MCP tools──►  `claude` (your login)  ──►  Ant
 - **Lifecycle**: one process per session, stopped after `idleMinutes` of inactivity, with a separate `parkedMinutes` window while a tool round waits. Cancellation interrupts the child and keeps what Claude already wrote.
 - **Models**: `initializationResult().models` provides the catalog, aliases, context windows and effort levels; it is cached in `$DSH_HOME/state/claude-agent/models.json` so the picker works before a process starts.
 
+### Host middleware wire path
+
+```
+DeepSeek Harness -> local loopback OpenAI Chat Completions wire
+        -> host fetch/llm-stream middleware -> Claude Agent SDK -> claude -> Anthropic
+```
+
+`lib/openai-wire.js` converts the Host's `GenerateOptions` (including message
+source kinds/forms, hidden and ambient context, tool history, tool schemas and
+images) to standard OpenAI Chat Completions wire messages and converts the
+streamed response back to Harness chunks. `lib/mtm-server.js` serves that wire on
+a random loopback port with a per-instance bearer token, and `lib/adapter.js`
+reaches it through the Host's captured `globalThis.fetch`, so middleware that
+wraps Host fetch sees a normal provider request. Only the provider-side request
+is exposed this way; credentials stay inside the user's own `claude` process.
+
 ## Limitations
 
 - No `forkSession` on an edited history: the plugin starts a new Claude transcript and sends a checkpoint. Correct, but it loses the cached prefix.
-- Titles and compaction run in an ephemeral process without tools, instead of a cached branch of the conversation.
+- Titles and DSH compaction side calls still run in an ephemeral process without tools instead of a cached branch of the conversation; their requests do pass through the same host-visible wire layer.
 - `cwd` is a provider setting; DSH does not pass the session directory in `GenerateOptions`.
 - PDFs are not sent as documents: DSH file attachments arrive as text handles, like every other provider.
 - The whole DSH system prompt is appended to Claude Code's prompt, so its date/environment section may appear twice.

@@ -27,6 +27,7 @@ Current release: `v1.0.0` (MIT).
   DSH so the Host loads the new module generation.
 - Model catalog cache: `~/.dsh/state/claude-agent/models.json`.
 - Session records: `~/.dsh/state/claude-agent/sessions.json`.
+- `npm test` runs the offline unit/regression suite (Node's module mocks are used by the adapter test).
 - `npm run smoke` performs real Claude calls and spends tokens. It uses a
   temporary `DSH_HOME`, so it does not touch real state.
 
@@ -45,7 +46,15 @@ DeepSeek Harness ──MCP tools──► `claude` (user login) ──► Anthro
 - `lib/tools.js` is the in-process MCP server plus `PendingTools` and the
   `PreToolUse` id hook.
 - `lib/history.js` fingerprints harness messages, matches prefixes, builds
-  `<conversation-checkpoint>` content and collects tool results.
+  `<conversation-checkpoint>` content (preserving producer kind/form, hidden
+  context, compaction checkpoints and tool calls) and collects tool results.
+- `lib/openai-wire.js` converts Harness request options and response streams to
+  and from standard OpenAI Chat Completions wire format, preserving message
+  provenance, tool calls/arguments, images and usage.
+- `lib/mtm-server.js` is the loopback middleware wire server (random port,
+  per-instance bearer token). `lib/adapter.js` routes the registered provider
+  through it via captured Host `fetch` so Host middleware sees/re-writes the
+  request before Claude receives it.
 - `lib/turn.js` converts SDK messages into harness stream chunks.
 - `lib/catalog.js` probes Claude for models, context windows and efforts.
 - `lib/env.js` holds the isolation environment and connection mapping.
@@ -78,6 +87,9 @@ the quickest check.
   transcript and sends a checkpoint (correct but loses the cached prefix).
 - Titles and compaction use an ephemeral process without tools, not a cached
   branch of the conversation.
+- The loopback wire layer adds a local serialization hop per turn; keep the
+  cancellation, backpressure and retiring-disposal paths covered by the wire
+  tests when changing either side.
 - `cwd` is a provider setting; DSH does not pass the session directory in
   `GenerateOptions`.
 - PDFs are not sent as native documents; DSH delivers files as text handles.
@@ -92,7 +104,10 @@ Do not:
 
 - read `~/.claude/.credentials.json` or any credential store;
 - implement an OAuth or login flow, or ask for a token;
-- proxy, rewrite, record or replay Anthropic requests;
+- read credentials, or proxy/record/replay Anthropic requests outside the
+  user's own `claude` process; the loopback wire endpoint is local-only and
+  exposes the Host's provider request to Host middleware, not Claude
+  credentials or Anthropic egress;
 - modify the Claude Code binary or disable an authentication method;
 - call the product "Claude Code". The allowed name is "Claude Agent".
 

@@ -56,6 +56,7 @@
     "node": ">=18.14.0"
   },
   "scripts": {
+    "test": "node --experimental-test-module-mocks --test test/",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
