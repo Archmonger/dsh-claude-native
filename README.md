@@ -148,7 +148,7 @@ DeepSeek Harness ──MCP tools──►  `claude` (your login)  ──►  Ant
        history, UI                  official Agent SDK
 ```
 
-- **Tools**: the harness's tool schemas become an MCP server named `harness`. A `PreToolUse` hook carries the `tool_use` id (with the MCP `_meta` id as a fallback), the adapter emits a normal `tool-call` chunk, the harness executes the tool, and the result is fed back into the parked process.
+- **Tools**: the harness's tool schemas become an MCP server named `harness`. A `PreToolUse` hook carries the `tool_use` id (with the MCP `_meta` id as a fallback), the adapter emits a normal `tool-call` chunk (coercing stringified numbers, booleans, objects and arrays back to the JSON types declared by the tool schema), the harness executes the tool, and the result is fed back into the parked process.
 - **History**: the harness session is the source of truth. The Claude transcript is resumed by id; what Claude missed is sent as a checkpoint. Assistant replies are persisted by the harness like any other model's.
 - **Lifecycle**: one process per session, stopped after `idleMinutes` of inactivity, with a separate `parkedMinutes` window while a tool round waits. Cancellation interrupts the child and keeps what Claude already wrote.
 - **Models**: `initializationResult().models` provides the catalog, aliases, context windows and effort levels; it is cached in `$DSH_HOME/state/claude-agent/models.json` so the picker works before a process starts.

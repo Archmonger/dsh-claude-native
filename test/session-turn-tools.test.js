@@ -22,6 +22,7 @@ import {
   PREFIX,
   PendingTools,
   SERVER_NAME,
+  coerceToolInput,
   createToolServer,
   mcpResult,
   originalName,
@@ -642,6 +643,74 @@ describe('Turn.push', () => {
     assert.equal(pending.calls.get('tu-bare').name, 'echo')
     turn.push(assistantMessage([{ type: 'tool_use', id: 'tu-unknown', name: 'not_offered', input: {} }]))
     assert.equal(pending.calls.has('tu-unknown'), false)
+  })
+
+  test('stringified tool arguments are coerced to the offered schema types', () => {
+    const bashTool = {
+      name: 'bash',
+      description: 'Run a command',
+      parameters: {
+        type: 'object',
+        properties: {
+          command: { type: 'string' },
+          timeoutMs: { type: 'number' },
+          run_in_background: { type: 'boolean' },
+          env: { type: 'object', properties: { port: { type: 'integer' } } },
+          paths: { type: 'array', items: { type: 'number' } },
+        },
+        required: ['command'],
+      },
+    }
+    const { turn } = makeTurn([bashTool])
+    const chunks = turn.push(assistantMessage([{
+      type: 'tool_use',
+      id: 'tu-types',
+      name: 'bash',
+      input: {
+        command: 'echo hi',
+        timeoutMs: '900000',
+        run_in_background: 'true',
+        env: '{"port":"8080"}',
+        paths: '["1","2.5"]',
+      },
+    }]))
+    const block = chunks.find((chunk) => chunk.type === 'block-end')?.block
+    assert.deepEqual(JSON.parse(block.arguments), {
+      command: 'echo hi',
+      timeoutMs: 900000,
+      run_in_background: true,
+      env: { port: 8080 },
+      paths: [1, 2.5],
+    })
+  })
+
+  test('coercion preserves declared strings, unknown values, and invalid JSON strings', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        text: { type: 'string' },
+        count: { type: 'number' },
+        flag: { type: 'boolean' },
+        data: { type: 'object' },
+        unchanged: {},
+      },
+    }
+    const input = {
+      text: '123',
+      count: 'not-a-number',
+      flag: 'TRUE',
+      data: '{"a":"1"}',
+      unchanged: '42',
+      extra: '99',
+    }
+    assert.deepEqual(coerceToolInput(input, schema), {
+      text: '123',
+      count: 'not-a-number',
+      flag: true,
+      data: { a: '1' },
+      unchanged: '42',
+      extra: '99',
+    })
   })
 
   test('a repeated tool_use id is emitted only once', () => {
