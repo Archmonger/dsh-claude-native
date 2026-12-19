@@ -51,10 +51,16 @@ The plugin does **not** use the binary that the SDK downloads; it runs yours, so
 
 In DeepSeek Harness Desktop, open the **Plugin Manager** and install a bundle from this directory. The bundle inserts one row, `claude-native`, and disables nothing else.
 
-On a profile that Electron does not manage:
+On a profile that Electron does not manage, install from npm:
 
 ```sh
-dsh plugin --profile <profile> add /path/to/dsh-claude-native
+dsh plugin --profile web add dsh-claude-native
+```
+
+Or install a local checkout:
+
+```sh
+dsh plugin --profile web add /path/to/dsh-claude-native
 ```
 
 Reload the plugin (or restart DSH) after replacing the files, so the Host loads the new module generation.
