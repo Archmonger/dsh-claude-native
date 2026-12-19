@@ -864,6 +864,56 @@ test('wireToDshOptions converts image_url parts back into image attachments', ()
   assert.equal(block.attachment.data, data)
 })
 
+test('tool-result images survive middleware stripping and return to the tool message', async () => {
+  const bytes = Buffer.from('tool-result-image')
+  const { body } = await buildWireRequest(
+    {
+      messages: [
+        {
+          role: 'assistant',
+          content: [
+            { type: 'text', text: 'reading' },
+            { type: 'tool-call', id: 'call_img', name: 'read_image', arguments: '{}' },
+          ],
+        },
+        {
+          role: 'tool',
+          toolCallId: 'call_img',
+          content: [
+            { type: 'text', text: '<image path="photo.jpg">' },
+            { type: 'image', attachment: { mediaType: 'image/jpeg' } },
+          ],
+        },
+      ],
+    },
+    async () => ({ mediaType: 'image/jpeg', data: bytes }),
+  )
+
+  // Tool messages carry no non-text parts; the image rides a user message.
+  assert.equal(body.messages[1].role, 'tool')
+  assert.equal(typeof body.messages[1].content, 'string')
+  assert.equal(body.messages[2].role, 'user')
+  assert.equal(body.messages[2].content[0].type, 'text')
+  assert.match(body.messages[2].content[0].text, /<!--dsh-tool-image:/)
+  assert.equal(body.messages[2].content[1].type, 'image_url')
+
+  // Simulate middleware that drops image parts from assistant/tool messages.
+  const intermediate = structuredClone(body)
+  for (const message of intermediate.messages) {
+    if (message.role !== 'user' && Array.isArray(message.content)) {
+      message.content = message.content.filter((part) => part?.type !== 'image_url')
+    }
+  }
+  const options = wireToDshOptions(intermediate)
+  assert.equal(options.messages.length, 2)
+  assert.equal(options.messages[0].role, 'assistant')
+  assert.equal(options.messages[1].role, 'tool')
+  assert.equal(options.messages[1].content[0].text, '<image path="photo.jpg">')
+  assert.equal(options.messages[1].content[1].type, 'image')
+  assert.equal(options.messages[1].content[1].attachment.mediaType, 'image/jpeg')
+  assert.equal(options.messages[1].content[1].attachment.data, bytes.toString('base64'))
+})
+
 test('wireToDshOptions turns non-data image URLs into text placeholders', () => {
   const options = wireToDshOptions({
     messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'https://x.test/a.png' } }] }],
