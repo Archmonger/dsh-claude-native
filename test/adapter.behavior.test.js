@@ -389,6 +389,7 @@ test('resolveModel maps efforts, context window and configured maxOutputTokens',
     assert.equal(resolved.name, 'Sonnet')
     assert.equal(resolved.context.contextWindow, 1_000_000, 'discovered via getContextUsage')
     assert.equal(resolved.defaultMaxTokens, 4096)
+    assert.deepEqual(resolved.inputModalities, ['text', 'image'])
     assert.deepEqual(
       resolved.reasoning.efforts.map((effort) => effort.id),
       ['low', 'medium', 'xhigh'],
@@ -413,6 +414,7 @@ test('resolveModel falls back for unknown models and prepareCall wires stream()'
     assert.equal(resolved.context.contextWindow, 200_000)
     assert.equal(resolved.defaultMaxTokens, undefined)
     assert.equal(resolved.reasoning, undefined)
+    assert.deepEqual(resolved.inputModalities, ['text', 'image'])
 
     const prepared = await adapter.prepareCall('claude-native', 'mystery-model')
     assert.equal(prepared.model.id, 'mystery-model')

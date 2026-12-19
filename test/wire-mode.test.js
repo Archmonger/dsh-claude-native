@@ -9,6 +9,7 @@ process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'dsh-claude-native-wire-'))
 const state = {
   processes: 0,
   inputs: [],
+  inputBlocks: [],
   queries: [],
   scenario: 'echo',
   gates: [],
@@ -52,6 +53,7 @@ function fakeQuery({ prompt, options }) {
       if (done) return
       const text = inputText(value)
       state.inputs.push(text)
+      state.inputBlocks.push(value?.message?.content ?? [])
       if (state.scenario === 'tool-steering' && processNumber === 1 && state.inputs.length === 1) {
         yield assistantMessage('msg-tool', [
           { type: 'tool_use', id: 'tool-1', name: 'echo', input: { text: 'ping' } },
@@ -256,6 +258,67 @@ test('OpenAI wire preserves message boundaries and accepts CRLF SSE responses', 
   assert.equal(chunks.find((chunk) => chunk.type === 'text-delta')?.text, 'hello')
   assert.equal(chunks.find((chunk) => chunk.type === 'usage')?.usage.inputTokens, 7)
   assert.equal(chunks.at(-1)?.type, 'finish')
+})
+
+test('wire mode forwards an image attachment to Claude as a base64 content block', async (t) => {
+  state.processes = 0
+  state.inputs = []
+  state.inputBlocks = []
+  state.queries = []
+  state.scenario = 'echo'
+  const bytes = Buffer.from('fake-image-bytes')
+  const adapter = new ClaudeNativeAdapter({
+    config: config(),
+    ctx: {
+      get: (name) => name === 'attachments'
+        ? {
+            readImage: async (ref) => {
+              if (String(ref?.attachmentId).startsWith('inline:')) {
+                throw new Error('Attachment object is missing.')
+              }
+              return { ref, data: bytes }
+            },
+          }
+        : undefined,
+    },
+    wire: true,
+  })
+  t.after(() => adapter.dispose())
+
+  const result = await collect(adapter, {
+    provider: 'claude-native',
+    model: 'sonnet',
+    sessionId: 'session-wire-image',
+    messages: [
+      system('system prompt'),
+      {
+        role: 'user',
+        source: { kind: 'user' },
+        content: [
+          { type: 'text', text: 'describe this image' },
+          {
+            type: 'image',
+            attachment: {
+              attachmentId: 'a1',
+              mediaType: 'image/png',
+              name: 'pic.png',
+              bytes: bytes.length,
+              width: 1,
+              height: 1,
+            },
+          },
+        ],
+      },
+    ],
+  })
+  assert.equal(result.finish?.kind, 'stop')
+  const blocks = state.inputBlocks.at(-1)
+  const image = blocks.find((block) => block?.type === 'image')
+  assert.ok(image, 'the image reached Claude as a content block')
+  assert.equal(image.source.type, 'base64')
+  assert.equal(image.source.media_type, 'image/png')
+  assert.equal(Buffer.from(image.source.data, 'base64').toString(), 'fake-image-bytes')
+  assert.match(state.inputs.at(-1), /describe this image/)
 })
 
 test('wire mode sends standard OpenAI wire through host fetch and applies middleware rewrites', async (t) => {
