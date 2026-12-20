@@ -6,6 +6,8 @@ In steady state this provider gets **>90% prompt-cache hits** (96–100% per too
 
 > Not affiliated with, endorsed by, or sponsored by Anthropic, opencode, or DeepSeek. "Claude" and "Claude Agent" are used descriptively under Anthropic's branding guidelines; the product name of this plugin is Claude Native, not Claude Code.
 
+> This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
+
 ## Why this design
 
 The short version: **do not become a third-party client for subscription credentials.** Let the unmodified Claude Code binary make the request.
