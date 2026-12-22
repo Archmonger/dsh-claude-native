@@ -1,6 +1,6 @@
 {
   "name": "dsh-claude-native",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Claude Native provider for DeepSeek Harness, following opencode's official Claude Agent SDK approach. Typically >90% prompt-cache hit in steady state, and follows Anthropic's current authentication and branding policies.",
   "type": "module",
   "main": "./index.js",
