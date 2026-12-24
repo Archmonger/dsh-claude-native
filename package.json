@@ -6,12 +6,14 @@
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
+    "./client": "./client/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
+    "client/*.js",
     "lib/*.js",
     "scripts/*.mjs",
     "cordis.patch.yml",
@@ -26,6 +28,12 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings-models"
+      ]
     }
   },
   "icon": "./icon.svg",
@@ -60,6 +68,7 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
+    "@deepseek-ai/schemastery": "~3.19.0",
     "@anthropic-ai/claude-agent-sdk": "0.3.318",
     "@modelcontextprotocol/sdk": "1.32.2"
   }

@@ -78,6 +78,7 @@ const { ClaudeNativeError, isAuthCode, llmError, resultError } = await import('.
 const { RecordStore, dshHome, loadCachedModels, saveCachedModels, stateDir } = await import('../lib/store.js')
 const { loadSdk } = await import('../lib/sdk.js')
 const { ModelCatalog } = await import('../lib/catalog.js')
+const { Config } = await import('../lib/config.js')
 
 // ---------------------------------------------------------------------------
 // Temp-home helpers.
@@ -694,6 +695,118 @@ test('a catalog with a cached file advertises the cached models immediately', ()
     assert.equal(catalog.list()[0].id, 'cached-model')
     await catalog.refresh()
     assert.equal(catalog.list()[0].id, 'fresh-model')
+  })
+})
+
+test('Config keeps provider options and exposes models as a volatile form value', () => {
+  const configured = Config({ executable: '/usr/local/bin/claude', models: ['sonnet', { id: 'opus', name: 'Opus Pro' }] })
+  assert.equal(configured.executable, '/usr/local/bin/claude')
+  assert.equal(typeof configured.models.get, 'function')
+  assert.deepEqual(configured.models.get(), ['sonnet', { id: 'opus', name: 'Opus Pro' }])
+  assert.equal(Config({ executable: 'claude' }).models.get(), undefined)
+})
+
+test('a non-empty models list is an exact allowlist; discovery still reports every candidate', () => {
+  return withHome(async (home) => {
+    resetSdk({
+      claude_code_version: '2.1.346',
+      models: [
+        { value: 'opus', displayName: 'Opus' },
+        { value: 'sonnet', displayName: 'Sonnet' },
+        { value: 'haiku', displayName: 'Haiku' },
+      ],
+    })
+    const catalog = new ModelCatalog({ baseOptions: async () => ({}), models: () => ['sonnet', 'opus'] })
+    assert.deepEqual(
+      catalog.list().map((model) => model.id),
+      ['sonnet', 'opus'],
+    )
+    await catalog.refresh()
+    assert.deepEqual(
+      catalog.list().map((model) => model.id),
+      ['sonnet', 'opus'],
+      'discovered models stay out of the picker while an allowlist is set',
+    )
+    assert.deepEqual(
+      catalog.candidates().map((model) => model.id),
+      ['opus', 'sonnet', 'haiku'],
+      'the settings card can still list every discovered model to re-enable it',
+    )
+    assert.deepEqual(
+      readStateFile(home, 'models.json').models.map((model) => model.id),
+      ['opus', 'sonnet', 'haiku'],
+      'the cache keeps the full discovery, not just the allowlisted view',
+    )
+  })
+})
+
+test('object allowlist entries carry metadata and override discovered details', () => {
+  return withHome(async () => {
+    resetSdk({
+      claude_code_version: '2.1.346',
+      models: [
+        { value: 'opus', displayName: 'Opus', description: 'discovered description', supportedEffortLevels: ['low'] },
+        { value: 'sonnet', displayName: 'Sonnet' },
+      ],
+    })
+    const catalog = new ModelCatalog({
+      baseOptions: async () => ({}),
+      models: () => [
+        { id: 'opus', name: 'Opus Pro', description: 'configured description', contextWindow: 500_000, efforts: ['low', 'high'] },
+        'custom-x',
+        { id: 'sonnet', contextWindow: 123_456 },
+      ],
+    })
+    await catalog.refresh()
+    const models = catalog.list()
+    assert.deepEqual(
+      models.map((model) => model.id),
+      ['opus', 'custom-x', 'sonnet'],
+      'configured order is preserved and discovery adds nothing back',
+    )
+    assert.equal(models[0].name, 'Opus Pro')
+    assert.equal(models[0].description, 'configured description')
+    assert.equal(models[0].contextWindow, 500_000)
+    assert.deepEqual(models[0].efforts, ['low', 'high'])
+    assert.equal(models[1].name, 'custom-x')
+    assert.equal(models[2].name, 'Sonnet', 'a configured id inherits the discovered display name')
+    assert.equal(models[2].contextWindow, 123_456)
+  })
+})
+
+test('empty or unset models offer every discovered model', () => {
+  return withHome(async () => {
+    resetSdk({
+      claude_code_version: '2.1.346',
+      models: [{ value: 'opus', displayName: 'Opus' }, { value: 'haiku' }],
+    })
+    for (const models of [undefined, [], () => []]) {
+      const catalog = new ModelCatalog({ baseOptions: async () => ({}), models: typeof models === 'function' ? models : () => models })
+      await catalog.refresh()
+      assert.deepEqual(
+        catalog.list().map((model) => model.id),
+        ['opus', 'haiku'],
+      )
+    }
+  })
+})
+
+test('hidden discovered models still resolve and unknown ids keep the fallback metadata', () => {
+  return withHome(async () => {
+    resetSdk({
+      claude_code_version: '2.1.346',
+      models: [{ value: 'opus', displayName: 'Opus', supportedEffortLevels: ['high'] }, { value: 'sonnet' }],
+    })
+    const catalog = new ModelCatalog({ baseOptions: async () => ({}), models: () => ['sonnet'] })
+    await catalog.refresh()
+    assert.deepEqual(catalog.list().map((model) => model.id), ['sonnet'])
+    const hidden = await catalog.get('opus')
+    assert.equal(hidden.name, 'Opus')
+    assert.deepEqual(hidden.efforts, ['high'])
+    const unknown = await catalog.get('mystery-model')
+    assert.equal(unknown.id, 'mystery-model')
+    assert.equal(unknown.name, 'mystery-model')
+    assert.equal(unknown.contextWindow, 200_000)
   })
 })
 

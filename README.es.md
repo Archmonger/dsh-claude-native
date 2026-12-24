@@ -88,6 +88,10 @@ Después elige **Claude Native** en el selector de modelo, o fíjalo como predet
     cwd: /home/tu-usuario/proyecto
     # Opcional. Límite de salida (CLAUDE_CODE_MAX_OUTPUT_TOKENS).
     maxOutputTokens: 32000
+    # Opcional. Lista exacta de modelos permitidos para el selector, en orden.
+    # Sin definir o vacía ofrece todos los modelos que reporta Claude.
+    # Ids u objetos: models: [opus, { id: sonnet, name: Sonnet, contextWindow: 1000000 }]
+    models: [sonnet, opus]
     # Minutos de inactividad antes de parar el proceso (5 por defecto).
     idleMinutes: 5
     # Minutos que se conserva una ronda aparcada esperando herramientas (30).
@@ -110,6 +114,17 @@ Después elige **Claude Native** en el selector de modelo, o fíjalo como predet
 | `maxOutputTokens` | `CLAUDE_CODE_MAX_OUTPUT_TOKENS` |
 
 Sin conexión explícita, se hereda el entorno y decide el login de `claude`. La config gana sobre el shell.
+
+### Lista de modelos permitidos y tarjeta de ajustes
+
+El plugin exporta el esquema de Ajustes → Modelos y registra una tarjeta
+**Modelos de Claude** en esa página. `models` sin definir o vacío ofrece todos
+los modelos que reporta Claude. Una lista no vacía es una lista exacta en su
+orden: los modelos descubiertos no seleccionados quedan ocultos del selector
+pero siguen apareciendo en la tarjeta para volver a habilitarlos, y los ids
+diretos siguen resolviéndose para sesiones existentes. Las entradas pueden ser
+ids en texto u objetos con `id`/`name`/`description`/`contextWindow`/`efforts`
+(y `resolvedModel`), que sustituyen los metadatos descubiertos para ese id.
 
 ## Caché de prompt
 
@@ -158,7 +173,7 @@ DeepSeek Harness ──MCP tools──►  `claude` (tu login)  ──►  Anthr
 - **Herramientas**: los esquemas de DSH se convierten en un servidor MCP `harness`. Un hook `PreToolUse` lleva el id del `tool_use` (con el `_meta` de MCP como respaldo), el adaptador emite un `tool-call` normal, DSH ejecuta la herramienta y el resultado vuelve al proceso aparcado.
 - **Historial**: la sesión de DSH manda. La transcripción de Claude se reanuda por id; lo que Claude no vio se manda como checkpoint. Las respuestas se guardan como las de cualquier modelo.
 - **Ciclo de vida**: un proceso por sesión, parado tras `idleMinutes`; `parkedMinutes` mientras espera herramientas. Cancelar interrumpe el hijo y conserva lo que Claude ya escribió.
-- **Modelos**: `initializationResult().models` da catálogo, alias, ventanas de contexto y esfuerzos; se cachea en `$DSH_HOME/state/claude-native/models.json` para que el selector funcione antes de arrancar un proceso.
+- **Modelos**: `initializationResult().models` da catálogo, alias, ventanas de contexto y esfuerzos; se cachea en `$DSH_HOME/state/claude-native/models.json` para que el selector funcione antes de arrancar un proceso. `models` en la config del plugin (editable desde la tarjeta Ajustes → Modelos) limita el selector a una lista exacta sin perder la caché descubierta.
 
 ## Límites
 

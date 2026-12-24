@@ -57,6 +57,8 @@ DeepSeek Harness ──MCP tools──► `claude` (user login) ──► Anthro
   request before Claude receives it.
 - `lib/turn.js` converts SDK messages into harness stream chunks.
 - `lib/catalog.js` probes Claude for models, context windows and efforts.
+- `lib/config.js` exports the Settings → Models schema (`models` volatile field).
+- `client/client.js` registers the Claude models settings card.
 - `lib/env.js` holds the isolation environment and connection mapping.
 - `lib/store.js` persists Claude session ids and the model catalog.
 - `lib/errors.js` maps SDK failures to harness error codes.
@@ -132,3 +134,5 @@ gh release create vX.Y.Z --title ... --notes ...
 After changing runtime files, reload the plugin row in DSH, then confirm the
 model catalog probe rewrites `~/.dsh/state/claude-native/models.json` (it proves
 the Host loaded the new module and ran the SDK).
+After changing client files, refresh the web shell and confirm the Claude
+models card appears when the provider row is opened for editing.

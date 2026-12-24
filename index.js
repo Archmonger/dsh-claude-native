@@ -11,6 +11,8 @@
 
 import { ClaudeNativeAdapter, PROVIDER } from './lib/adapter.js'
 
+export { Config } from './lib/config.js'
+
 export const name = 'claude-native'
 export const inject = ['llm']
 
@@ -26,7 +28,35 @@ export function apply(ctx, config = {}) {
     // Discover models in the background so the picker is accurate without
     // delaying plugin activation or sending a prompt.
     adapter.catalog.warm()
+    const llm = ctx.llm
+    let stopDiscovery
+    if (typeof llm.registerModelDiscovery === 'function') {
+      try {
+        stopDiscovery = llm.registerModelDiscovery(name, async () => {
+          if (adapter.catalog.candidates().length === 0) await adapter.catalog.refresh()
+          return adapter.catalog.candidates().map((model) => ({
+            id: model.id,
+            name: model.name,
+            ...(model.contextWindow !== undefined ? { contextWindow: model.contextWindow } : {}),
+          }))
+        })
+      } catch (error) {
+        ctx.logger?.warn?.('claude-native: model discovery for "%s" not registered', name, error)
+      }
+    }
+    let offer
+    if (typeof llm.registerConfigurableProviders === 'function') {
+      try {
+        offer = llm.registerConfigurableProviders([
+          { provider: PROVIDER, displayName: 'Claude Native', settingsNs: name, settingsPath: [] },
+        ])
+      } catch (error) {
+        ctx.logger?.warn?.('claude-native: provider directory entry not registered', error)
+      }
+    }
     return () => {
+      stopDiscovery?.()
+      offer?.()
       registration()
       return adapter.dispose()
     }

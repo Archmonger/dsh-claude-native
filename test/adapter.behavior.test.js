@@ -376,6 +376,27 @@ test('catalog probe replaces the fallback list with the models Claude reports', 
   }
 })
 
+test('listModels honors the configured allowlist while hidden models still resolve', async () => {
+  resetState({
+    models: [
+      { value: 'opus', displayName: 'Opus', supportedEffortLevels: ['high'] },
+      { value: 'sonnet', displayName: 'Sonnet' },
+      { value: 'haiku', displayName: 'Haiku' },
+    ],
+  })
+  const adapter = makeAdapter({ models: ['sonnet'] })
+  try {
+    await adapter.catalog.refresh()
+    const models = await adapter.listModels('claude-native')
+    assert.deepEqual(models.map((model) => model.id), ['sonnet'])
+    const hidden = await adapter.resolveModel('claude-native', 'opus')
+    assert.equal(hidden.name, 'Opus')
+    assert.deepEqual(hidden.reasoning.efforts.map((effort) => effort.id), ['high'])
+  } finally {
+    await adapter.dispose()
+  }
+})
+
 test('resolveModel maps efforts, context window and configured maxOutputTokens', async () => {
   resetState({
     models: [{ value: 'sonnet', displayName: 'Sonnet', supportedEffortLevels: ['low', 'medium', 'xhigh', 'bogus'] }],

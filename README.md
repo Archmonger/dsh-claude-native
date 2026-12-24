@@ -89,6 +89,10 @@ Then pick **Claude Native** in the model selector, or set it as the default:
     cwd: /home/you/project
     # Optional. Output cap, passed as CLAUDE_CODE_MAX_OUTPUT_TOKENS.
     maxOutputTokens: 32000
+    # Optional. Exact model allowlist for the picker, in list order.
+    # Unset or empty offers every model Claude reports. Ids or objects:
+    # models: [opus, { id: sonnet, name: Sonnet, contextWindow: 1000000 }]
+    models: [sonnet, opus]
     # Minutes of inactivity before the process is stopped (default 5).
     idleMinutes: 5
     # Minutes a parked tool round is kept (default 30).
@@ -111,6 +115,16 @@ Then pick **Claude Native** in the model selector, or set it as the default:
 | `maxOutputTokens` | `CLAUDE_CODE_MAX_OUTPUT_TOKENS` |
 
 Without explicit connection settings the plugin inherits the environment and lets the `claude` login decide. Config wins over the shell.
+
+### Model allowlist and settings card
+
+The plugin exports a Settings → Models schema and registers a **Claude models** card
+in that page. Unset or empty `models` offers every model Claude reports. A non-empty
+list is an exact allowlist in list order; discovered models not selected stay hidden
+from the picker but are still listed in the card for re-enabling, and direct ids still
+resolve for existing sessions. Entries may be id strings or objects carrying
+`id`/`name`/`description`/`contextWindow`/`efforts` (plus `resolvedModel`), which
+override discovered metadata for that id.
 
 ## Prompt caching
 
@@ -159,7 +173,7 @@ DeepSeek Harness ──MCP tools──►  `claude` (your login)  ──►  Ant
 - **Tools**: the harness's tool schemas become an MCP server named `harness`. A `PreToolUse` hook carries the `tool_use` id (with the MCP `_meta` id as a fallback), the adapter emits a normal `tool-call` chunk (coercing stringified numbers, booleans, objects and arrays back to the JSON types declared by the tool schema), the harness executes the tool, and the result is fed back into the parked process.
 - **History**: the harness session is the source of truth. The Claude transcript is resumed by id; what Claude missed is sent as a checkpoint. Assistant replies are persisted by the harness like any other model's.
 - **Lifecycle**: one process per session, stopped after `idleMinutes` of inactivity, with a separate `parkedMinutes` window while a tool round waits. Cancellation interrupts the child and keeps what Claude already wrote.
-- **Models**: `initializationResult().models` provides the catalog, aliases, context windows and effort levels; it is cached in `$DSH_HOME/state/claude-native/models.json` so the picker works before a process starts.
+- **Models**: `initializationResult().models` provides the catalog, aliases, context windows and effort levels; it is cached in `$DSH_HOME/state/claude-native/models.json` so the picker works before a process starts. `models` in the plugin config (editable from the Settings → Models card) narrows the picker to an exact allowlist without discarding the discovered cache.
 
 ### Host middleware wire path
 
