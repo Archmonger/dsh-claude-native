@@ -13,7 +13,7 @@ sessions and usage accounting.
 
 Public repository: <https://github.com/Archmonger/dsh-claude-native>
 
-Current release: `v1.0.0` (MIT).
+Current release: `v1.2.0` (MIT).
 
 ## State on the author's machine
 
